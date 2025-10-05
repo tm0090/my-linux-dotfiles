@@ -35,3 +35,28 @@ alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Download
 # Reset the directory to the home directory on startup
 cd ~
 COLOR="$(shuf -n1 -e red green blue yellow magenta cyan white)"; fastfetch --logo-color-1 "$COLOR" --logo-color-2 "$COLOR" --logo-color-3 "$COLOR" --logo-color-4 "$COLOR" --logo-color-5 "$COLOR" --logo-color-6 "$COLOR" --logo-color-7 "$COLOR" --logo-color-8 "$COLOR" --logo-color-9 "$COLOR"
+
+
+# Auto git add, commit, and push for dotfiles
+dotpush() {
+    # Check if a message is provided
+    if [ -z "$1" ]; then
+        echo "Please provide a commit message."
+        return 1
+    fi
+
+    # Navigate to your dotfiles repo
+    cd ~/dotfiles || return 1
+
+    # Stage all changes
+    git add .
+
+    # Commit with your message
+    git commit -m "$1"
+
+    # Push to remote
+    git push
+
+    echo "Dotfiles updated and pushed successfully!"
+}
+
