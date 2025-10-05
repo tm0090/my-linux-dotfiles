@@ -28,7 +28,7 @@ git config --global init.defaultBranch main
 ## 3. Clone your dotfiles repository
 
 cd ~
-git clone https://github.com/yourusername/dotfiles.git
+git clone https://github.com/tm0090/my-linux-dotfiles.git
 cd dotfiles
 
 *Replace `yourusername` with your GitHub username.*
