@@ -8,7 +8,7 @@ alias novideo="scrcpy --no-video --no-control"
 alias study='/home/tamim/Documents/study_shortcut.sh'
 
 
- 
+# ------------------------------------------------------------------------------------- #
 
 function rand_rgb
     # Generates a single random hex code (e.g., #A34CFF)
@@ -22,6 +22,8 @@ set random_hex_color (rand_rgb)
 
 # 2. Run fastfetch, applying the single random color to the logo's only color slot ($1)
 fastfetch --logo-color-1 $random_hex_color
+
+# ------------------------------------------------------------------------------------- #
 
 
  function dotpush --description 'Automates git add, commit, and push for dotfiles.'
@@ -46,3 +48,5 @@ fastfetch --logo-color-1 $random_hex_color
 
     echo "Dotfiles updated and pushed successfully!"
 end
+
+# ------------------------------------------------------------------------------------- #
