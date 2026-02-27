@@ -6,6 +6,7 @@ alias yt='yt-dlp -f "bv*+ba/b" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
 alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Downloads/yt-dlp-videos/audio/%(title)s.%(ext)s"'
 alias novideo="scrcpy --no-video --no-control"
 alias study='/home/tamim/Documents/study_shortcut.sh'
+alias sysupgrade='sudo dnf update -y && sudo dnf upgrade -y'
 
 
 # ------------------------------------------------------------------------------------- #
