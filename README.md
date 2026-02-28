@@ -1,91 +1,86 @@
+markdown
 # 🛸 Fedora Dotfiles Setup Guide
 
- 
+This repository contains my optimized configuration for a fast, modern terminal experience on **Fedora**. I use **GNU Stow** to manage symlinks, keeping my home directory clean and my configs version-controlled.
 
-## 1. Install Required Packages
+---
+
+## 1. Install Required Tools
+On Fedora, use `dnf` to grab the essentials:
+
 ```bash
-sudo dnf install -y git stow fish fastfetch util-linux-user
+sudo dnf install git stow fish fastfetch
+
 ```
 
-## 2. Initial Git Configuration (run once)
+## 2. Configure Git
+
+If this is a fresh install, set your identity:
+
 ```bash
-git config --global user.name  "tm0090"
+git config --global user.name "tm0090"
 git config --global user.email "your.email@example.com"
 git config --global init.defaultBranch main
-git config --global core.editor "nano"    # change to vim/micro/helix if preferred
+
 ```
 
 ## 3. Clone the Repository
+
 ```bash
 cd ~
-git clone https://github.com/tm0090/my-linux-dotfiles.git
+git clone [https://github.com/tm0090/my-linux-dotfiles.git](https://github.com/tm0090/my-linux-dotfiles.git)
 cd my-linux-dotfiles
+
 ```
 
-## 4. Expected Folder Structure
-```
+## 4. Organization Structure
+
+To ensure Stow maps files correctly to `~/.config/`, the folder structure is organized like this:
+
+```text
 my-linux-dotfiles/
 ├── fish/
 │   └── .config/
 │       └── fish/
-│           ├── config.fish
-│           ├── conf.d/       (optional)
-│           └── functions/    (optional)
-├── fastfetch/
-│   └── .config/
-│       └── fastfetch/
-│           └── config.jsonc
-└── README.md
+│           └── config.fish
+└── fastfetch/
+    └── .config/
+        └── fastfetch/
+            └── config.jsonc
+
 ```
 
 ## 5. Deploy with Stow
-Run these from inside the `my-linux-dotfiles` directory:
+
+From inside the `my-linux-dotfiles` directory, run the following commands. The `-t ~` flag ensures stow targets your home directory correctly:
 
 ```bash
-# Deploy individual packages
-stow fish
-stow fastfetch
+# Stow the configurations
+stow -t ~ fish
+stow -t ~ fastfetch
 
-# OR deploy everything (recommended)
-stow --no-folding */
-
-# Set Fish as default shell
-chsh -s "$(which fish)"
 ```
 
-Log out and back in (or open new terminal) for the shell change to take effect.
+> [!TIP]
+> Use `chsh -s /usr/bin/fish` to set Fish as your default interactive shell after stowing. You may need to log out and back in.
 
-## 6. Everyday Maintenance
+## 6. Maintenance Workflow
+
+When you tweak your Fish aliases or Fastfetch layout, push your changes back to GitHub:
+
 ```bash
 cd ~/my-linux-dotfiles
-
-# ... edit files ...
-
 git add .
-git commit -m "fish: added new aliases + prompt tweak"
+git commit -m "Update terminal aesthetics"
 git push origin main
+
 ```
 
 ## 7. Troubleshooting
 
-**Conflict because file already exists?**
-```bash
-# Example: backup & remove blocking file
-mv ~/.config/fish/config.fish ~/.config/fish/config.fish.bak 2>/dev/null || true
-stow fish
-```
+* **Conflicts:** If Stow complains about existing files, back them up or delete them first:
+`mv ~/.config/fish/config.fish ~/.config/fish/config.fish.bak`
+* **Removal:** To safely remove the symlinks:
+`stow -D -t ~ fish`
 
-**Undo / remove symlinks (files stay safe)**
-```bash
-stow -D fish
-stow -D fastfetch
-# or everything
-stow -D */
-```
-
-**Re-apply after fixing conflicts**
-```bash
-stow -R --no-folding fish fastfetch
-```
-
-Done.  
+ 
