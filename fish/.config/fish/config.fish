@@ -7,6 +7,7 @@ alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Download
 alias novideo="scrcpy --no-video --no-control"
 alias study='/home/tamim/Documents/study_shortcut.sh'
 alias sysupgrade='sudo dnf update -y && sudo dnf upgrade -y'
+alias bangla='ibus start'
 
 
 # ------------------------------------------------------------------------------------- #
@@ -52,6 +53,4 @@ end
 
 # ------------------------------------------------------------------------------------- #
  
- # IBus Configuration
-
-set -gx XMODIFIERS @im=ibus
+ 

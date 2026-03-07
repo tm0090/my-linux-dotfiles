@@ -1,0 +1,19 @@
+spawn-at-startup "sh" "-c" "sleep 5; ibus start"
+
+-------------------------------------------------------
+
+add this to the end of niri config to make ibus start up with niri. or use the custom bangla alias {fish} to run ibus on niri when needed. 
+
+
+
+-- ibus conflicts with niri while ranaming files to prevent this you can add the flag bellow in fish shell config.
+ 
+-------------------------------------------------------
+ 
+ # IBus Configuration
+
+set -gx XMODIFIERS @im=ibus
+
+-------------------------------------------------------
+
+in niri you can avoid using ibus if not needed. this solves the problem too. you can always start ibus using : ibus start command 
