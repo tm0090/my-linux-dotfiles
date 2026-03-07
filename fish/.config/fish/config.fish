@@ -51,3 +51,7 @@ fastfetch --logo-color-1 $random_hex_color
 end
 
 # ------------------------------------------------------------------------------------- #
+ 
+ # IBus Configuration
+
+set -gx XMODIFIERS @im=ibus
