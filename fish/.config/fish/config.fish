@@ -1,17 +1,39 @@
-alias 1080='yt-dlp -f "bestvideo[height=1080]+bestaudio/best[height=1080]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
-alias 720='yt-dlp -f "bestvideo[height=720]+bestaudio/best[height=720]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
-alias 480='yt-dlp -f "bestvideo[height=480]+bestaudio/best[height=480]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
-alias yt='yt-dlp -f "bv*+ba/b" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
 
-alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Downloads/yt-dlp-videos/audio/%(title)s.%(ext)s"'
-alias novideo="scrcpy --no-video --no-control"
-alias study='/home/tamim/Documents/study_shortcut.sh'
-alias sysupgrade='sudo dnf update -y && sudo dnf upgrade -y'
-alias bangla='ibus start'
+# My Custom fish shell configuration # By Tam # Created - 16/12/2025
 
 
 # ------------------------------------------------------------------------------------- #
 
+# {yt-dlp alias for quick video/audio downloads and others}
+
+alias 1080='yt-dlp -f "bestvideo[height=1080]+bestaudio/best[height=1080]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
+alias 720='yt-dlp -f "bestvideo[height=720]+bestaudio/best[height=720]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
+alias 480='yt-dlp -f "bestvideo[height=480]+bestaudio/best[height=480]" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
+alias yt='yt-dlp -f "bv*+ba/b" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
+alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Downloads/yt-dlp-videos/audio/%(title)s.%(ext)s"'
+alias novideo="scrcpy --no-video --no-control"
+alias study='/home/tamim/Documents/study_shortcut.sh'
+alias bangla='ibus start'
+
+# ------------------------------------------------------------------------------------- #
+
+
+
+# ------------------------------------------------------------------------------------- #
+
+# {Alias for safe system updates}
+
+alias fastup='sudo dnf upgrade --refresh'
+alias fullup='sudo dnf offline-upgrade download --refresh && sudo dnf offline-upgrade reboot'
+
+# ------------------------------------------------------------------------------------- #
+
+
+
+# ------------------------------------------------------------------------------------- #
+
+# {Fastfetch random name/logo color function}
+ 
 function rand_rgb
     # Generates a single random hex code (e.g., #A34CFF)
     printf "#%02x%02x%02x" (random 0 255) (random 0 255) (random 0 255)
@@ -27,6 +49,11 @@ fastfetch --logo-color-1 $random_hex_color
 
 # ------------------------------------------------------------------------------------- #
 
+
+
+# ------------------------------------------------------------------------------------- #
+
+# -{Git_hub backup script}-
 
  function dotpush --description 'Automates git add, commit, and push for dotfiles.'
     # 1. Argument Check (A more concise way)

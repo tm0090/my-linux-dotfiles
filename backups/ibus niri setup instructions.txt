@@ -17,3 +17,11 @@ set -gx XMODIFIERS @im=ibus
 -------------------------------------------------------
 
 in niri you can avoid using ibus if not needed. this solves the problem too. you can always start ibus using : ibus start command 
+
+------------------------------------------------------- 
+⚠️ must use this variable in fish config or else,
+i bus-avro will faill.
+
+set -gx GTK_IM_MODULE wayland 
+
+-------------------------------------------------------
