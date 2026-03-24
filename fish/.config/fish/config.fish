@@ -81,3 +81,8 @@ end
 # ------------------------------------------------------------------------------------- #
  
  
+
+# Added by LM Studio CLI (lms)
+set -gx PATH $PATH /home/tamim/.lmstudio/bin
+# End of LM Studio CLI section
+

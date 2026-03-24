@@ -60,3 +60,8 @@ dotpush() {
     echo "Dotfiles updated and pushed successfully!"
 }
 
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/home/tamim/.lmstudio/bin"
+# End of LM Studio CLI section
+
