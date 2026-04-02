@@ -1,0 +1,162 @@
+{
+  "about": {
+    "browser": "firefox",
+    "version": "22.0.0"
+  },
+  "showall": true,
+  "lang": "en",
+  "dark": "system",
+  "favicon": "",
+  "tabtitle": "Don't Waste Time",
+  "greeting": "Tamim",
+  "greetingsize": "3",
+  "greetingsmode": "auto",
+  "pagegap": 1.5,
+  "pagewidth": 1200,
+  "time": true,
+  "main": false,
+  "dateformat": "auto",
+  "quicklinks": false,
+  "textShadow": 1,
+  "announcements": "major",
+  "review": -1,
+  "css": "",
+  "hide": {
+    "date": false,
+    "settingsicon": true,
+    "weatherdesc": true,
+    "weathericon": false,
+    "clock": false,
+    "greetings": true
+  },
+  "clock": {
+    "size": 1.375,
+    "ampm": true,
+    "analog": false,
+    "seconds": false,
+    "ampmlabel": false,
+    "worldclocks": false,
+    "timezone": "auto"
+  },
+  "linkstyle": "medium",
+  "linktitles": true,
+  "linkbackgrounds": true,
+  "linknewtab": false,
+  "linksrow": 6,
+  "linkiconradius": 1.1,
+  "linkgroups": {
+    "on": false,
+    "selected": "default",
+    "groups": [
+      "default"
+    ],
+    "pinned": [],
+    "synced": []
+  },
+  "backgrounds": {
+    "type": "color",
+    "fadein": 0,
+    "blur": 0,
+    "bright": 0.3,
+    "frequency": "hour",
+    "color": "#000000",
+    "urls": "",
+    "images": "bonjourr-images-daylight",
+    "videos": "bonjourr-videos-daylight",
+    "queries": {},
+    "texture": {
+      "type": "none"
+    }
+  },
+  "worldclocks": [],
+  "analogstyle": {
+    "face": "number",
+    "hands": "modern",
+    "shape": "round",
+    "border": "#fff0",
+    "background": "#fff0"
+  },
+  "weather": {
+    "city": "Manikganj General Hospital, R504, 1800, BD",
+    "unit": "metric",
+    "provider": "",
+    "moreinfo": "accu",
+    "forecast": "auto",
+    "temperature": "actual",
+    "geolocation": "off"
+  },
+  "greetingscustom": {
+    "morning": "",
+    "afternoon": "",
+    "evening": "",
+    "night": ""
+  },
+  "notes": {
+    "on": false,
+    "background": "#fff0",
+    "width": 25,
+    "opacity": 0.1,
+    "align": "left",
+    "text": "            Check leech block now !"
+  },
+  "searchbar": {
+    "on": false,
+    "opacity": 0.1,
+    "newtab": false,
+    "suggestions": true,
+    "engine": "default",
+    "request": "",
+    "placeholder": ""
+  },
+  "quotes": {
+    "on": false,
+    "type": "classic",
+    "frequency": "day",
+    "author": false,
+    "last": 1775100846469,
+    "userlist": "পড়তে বস।"
+  },
+  "pomodoro": {
+    "on": false,
+    "mode": "pomodoro",
+    "pause": 0,
+    "end": 0,
+    "timeFor": {
+      "pomodoro": 1500,
+      "break": 300,
+      "longbreak": 1200
+    },
+    "focus": false,
+    "sound": true,
+    "history": []
+  },
+  "font": {
+    "size": "24.3",
+    "family": "Mochiy Pop One",
+    "system": false,
+    "weightlist": [
+      "400"
+    ],
+    "weight": "400"
+  },
+  "supporters": {
+    "enabled": true,
+    "closed": true,
+    "month": 7,
+    "closedMonth": 4
+  },
+  "move": {
+    "selection": "single",
+    "layouts": {
+      "single": {
+        "items": {},
+        "grid": [
+          [
+            "time"
+          ]
+        ]
+      }
+    }
+  },
+  "background_solid": "#222"
+}

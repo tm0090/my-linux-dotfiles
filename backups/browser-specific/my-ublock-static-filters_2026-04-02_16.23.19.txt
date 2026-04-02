@@ -1,0 +1,227 @@
+! 24 Nov 2024 https://muslimbangla.com
+muslimbangla.com##[href^="https://api.whatsapp.com/send"] > h5
+muslimbangla.com##.pt-3.text-white.bg-dark.footer
+muslimbangla.com##.py-2.footer-down
+muslimbangla.com##.header-banner.d-lg-none
+
+ 
+
+! 29 Nov 2024 https://knowt.com
+knowt.com##div.flex_alignItemsCenter__VemoK.flex_flexRow__opu8G.flex_flex__NGgQE:nth-of-type(2) > .breakpoints_mdDownDisplayNone__7v_KV
+knowt.com##.navbar_subscribeBtn__rGIIO
+knowt.com##.mui-id7c5m.MuiBox-root
+
+! 5 Dec 2024 https://calendar.google.com
+calendar.google.com##.gb_Z.gb_Nf.gb_ib.gb_C
+
+! 18 Dec 2024 https://aniwatchtv.to
+||aniwatchtv.to/images/share-icon.gif$image
+
+!!
+yt homepage exp
+ 
+
+https://x.com/home
+
+! 6 Jan 2025 https://x.com
+x.com##.r-1777fci.r-13awgt0.r-1habvwh.css-175oi2r > .r-18u37iz.r-1awozwy.css-175oi2r > button.r-1ny4l3l.r-6416eg.r-o7ynqc.r-1loqt21.r-1qi8awa.r-2yi16.r-lrvibr.r-rs99b7.r-1phboty.r-sdzlij.css-175oi2r > .r-1777fci.r-16y2uox.r-18u37iz.r-6koalj.r-1awozwy.r-b88u0q.r-rjixqe.r-a023e6.r-q4m81j.r-1qd0xha.r-qvutc0.r-bcqeeo.css-146c3p1
+x.com##button.r-1ny4l3l.r-6416eg.r-o7ynqc.r-1loqt21.r-1qi8awa.r-2yi16.r-lrvibr.r-rs99b7.r-1phboty.r-sdzlij.css-175oi2r:nth-of-type(2)
+x.com##.r-1777fci.r-13awgt0.r-1habvwh.css-175oi2r > .r-18u37iz.r-1awozwy.css-175oi2r > button.r-1ny4l3l.r-6416eg.r-o7ynqc.r-1loqt21.r-1qi8awa.r-2yi16.r-lrvibr.r-rs99b7.r-1phboty.r-sdzlij.css-175oi2r
+x.com##.r-13qz1uu.r-1dqxon3.r-1pi2tsx.r-1awozwy.css-175oi2r > .r-1awozwy.css-175oi2r
+
+! 9 Jan 2025 https://www.facebook.com
+www.facebook.com##div.x1emribx.xl56j7k.x5yr21d.x78zum5.x6s0dn4:nth-of-type(2) > .x1qrby5j.x7ja8zs.x1t2pt76.x1lytzrv.xedcshv.xarpa2k.x3igimt.x12ejxvf.xaigb6o.x1beo9mf.xv2umb2.x1jfb8zj.x1h9r5lt.x1h91t0o.x4k7w5x > span > .x1ja2u2z.x1n2onr6.x9f619
+www.facebook.com##.x1n2onr6.x1iyjqo2.xdt5ytf.x78zum5 > .x1y1aw1k > div
+www.facebook.com##.x1us19tq.x1iyjqo2.xdt5ytf.x78zum5 > .x1iyjqo2 > div:nth-of-type(1)
+www.facebook.com##.xz9dl7a.x1swvt13.x1pi30zi.x1a8lsjc.x1a02dak.x78zum5.x6s0dn4
+
+! 14 Jan 2025 https://time.is
+time.is###toppromotion > [href="/ad-free"]
+
+! 15 Jan 2025 https://www.facebook.com
+www.facebook.com##div.x1emribx.xl56j7k.x5yr21d.x78zum5.x6s0dn4:nth-of-type(2) > .x1qrby5j.x7ja8zs.x1t2pt76.x1lytzrv.xedcshv.xarpa2k.x3igimt.x12ejxvf.xaigb6o.x1beo9mf.xv2umb2.x1jfb8zj.x1h9r5lt.x1h91t0o.x4k7w5x > span > .x1swf91x.x1n2onr6.x9f619
+
+! 26 Jan 2025 https://www.facebook.com
+www.facebook.com##div.x1emribx.xl56j7k.x5yr21d.x78zum5.x6s0dn4:nth-of-type(2) > .x1qrby5j.x7ja8zs.x1t2pt76.x1lytzrv.xedcshv.xarpa2k.x3igimt.x12ejxvf.xaigb6o.x1beo9mf.xv2umb2.x1jfb8zj.x1h9r5lt.x1h91t0o.x4k7w5x > span > .x1swf91x.x1n2onr6.x9f619
+
+reddit
+
+ 
+
+! 7 Feb 2025 https://bondipathshala.com.bd
+bondipathshala.com.bd##.plyr__poster
+
+! 23 Feb 2025 https://bondipathshala.com.bd
+bondipathshala.com.bd##.plyr__poster
+
+! 2 Mar 2025 https://bondipathshala.com.bd
+bondipathshala.com.bd##.preloader
+
+! 7 Mar 2025 https://bondipathshala.com.bd
+bondipathshala.com.bd##footer
+||bondipathshala.com.bd/files/grass.png$image
+
+! 20 Mar 2025 https://time.is
+time.is##[href="https://time.is/"]
+
+! 20 Mar 2025 https://seerah.gtaf.org
+seerah.gtaf.org##.w-full.m-auto.xl\:w-\[96\%\].px-4.justify-between.md\:gap-8.gap-4.md\:pb-4.py-2.md\:flex-row-reverse.flex-col.flex
+
+! 14 Apr 2025 https://livecounts.io
+livecounts.io##.rounded-t-none.rounded-md.flex-col.flex.p-4.w-full.top-0.fixed.max-h-1\/2.mx-auto.text-black.border-gray-800.border-2.bg-gray-200.z-50
+
+ 
+
+! 28 Apr 2025 https://x.com
+x.com##.r-13qz1uu.r-3pj75a.r-1mmae3n.r-1d7fvdj.r-18u37iz.r-15ce4ve.r-1sw30gj.r-1awozwy.css-175oi2r
+ 
+ 
+
+! 11 May 2025 https://online.udvash-unmesh.com
+online.udvash-unmesh.com###preloader
+
+ 
+ 
+
+www.facebook.com##div.x6s0dn4:nth-child(2) > .xyri2b .x9f619 > .x9f619:nth-child(1)
+
+! 15 Jun 2025 https://www.facebook.com
+www.facebook.com##div.x1xegmmw.xl56j7k.x5yr21d.x78zum5.x6s0dn4:nth-of-type(2) > .x1qrby5j.x7ja8zs.x1t2pt76.x1lytzrv.xedcshv.xarpa2k.x3igimt.x12ejxvf.xaigb6o.x1beo9mf.xv2umb2.x1jfb8zj.x1h9r5lt.x1h91t0o.x4k7w5x.x1vvkbs.x16tdsg8.x1hl2dhg.x1c1uobl.x18d9i69.xyri2b.xexx8yu.x1lziwak.xat24cr.x14z9mp.xdj266r.html-span > span > .x1swf91x.x1n2onr6.x9f619
+www.facebook.com##div.x1xegmmw.xl56j7k.x5yr21d.x78zum5.x6s0dn4:nth-of-type(2) > .x1qrby5j.x7ja8zs.x1t2pt76.x1lytzrv.xedcshv.xarpa2k.x3igimt.x12ejxvf.xaigb6o.x1beo9mf.xv2umb2.x1jfb8zj.x1h9r5lt.x1h91t0o.x4k7w5x.x1vvkbs.x16tdsg8.x1hl2dhg.x1c1uobl.x18d9i69.xyri2b.xexx8yu.x1lziwak.xat24cr.x14z9mp.xdj266r.html-span > span > .x1swf91x.x1n2onr6.x9f619
+www.facebook.com##.x1y3wzot.x1682cnc.x1hmns74.x124lp2h.xtyp5od.x1cpjm7i.x1qxoq08.xhq5o37.x1n2onr6.x1lliihq.xh8yej3.xdt5ytf.x9f619.x1c1uobl.x18d9i69.xyri2b.xexx8yu.x1lziwak.xat24cr.x14z9mp.xdj266r.html-div
+www.facebook.com##.xmy5rp.xhtitgo.xj35x94.x13vifvy.xixxii4.x16xn7b0.x1o0tod.x1s65kcs.x9f619
+
+! 23 Jun 2025 https://michael.team
+michael.team###top
+
+! 29 Jun 2025 https://dictionary.cambridge.org
+||dictionary.cambridge.org/external/images/games/Word_Scramble_Hook_1.png?version=6.0.53$image
+dictionary.cambridge.org##.superentry.di.pr > .lb-cm.lbb.x.pr
+dictionary.cambridge.org##.pr.lmb-25.lp-10.hbss.bw
+
+! 1 Jul 2025 https://www.stayfocusd.com
+||www.stayfocusd.com/_nuxt/stayfree-promo.CH8H_cQu.png$image
+www.stayfocusd.com##stayfocusd-overlay
+
+ 
+
+! 12 Jul 2025 https://www.facebook.com
+www.facebook.com##.x1n2onr6.x1a8lsjc.x889kno.x6ikm8r.x16pr9af.xhsvlbd.x1q0g3np.x78zum5
+
+ 
+
+! Sep 24, 2025 https://muslimbangla.com
+||muslimbangla.com/_next/image?url=https%3A%2F%2Fcdn.topofstacksoftware.com%2Fstatic%2Fimg%2Fnotices%2F65dae82d-e9b4-4723-bd42-82c767b354ae.png&w=*&q=75$image
+muslimbangla.com##div.h-\[100px\].w-full.pl-4.basis-full.grow-0.shrink-0.min-w-0:nth-of-type(2) > .h-full.w-full.block
+muslimbangla.com##.h-full.w-full.block
+muslimbangla.com##div.h-\[100px\].w-full.pl-4.basis-full.grow-0.shrink-0.min-w-0:nth-of-type(2)
+muslimbangla.com##.-ml-4.flex
+muslimbangla.com##.h-\[100px\].bg-black.z-49.w-full.left-0.bottom-0.fixed > .h-full.w-full.relative
+muslimbangla.com##.h-\[100px\].bg-black.z-49.w-full.left-0.bottom-0.fixed
+
+! Oct 2, 2025 https://www.rapidtables.com
+www.rapidtables.com###header
+www.rapidtables.com##.text-light.bg-dark
+www.rapidtables.com###menu2
+
+ 
+! Oct 17, 2025 https://www.bondipathshala.education
+||i.ytimg.com/vi/uo96JwQ3HU8/maxresdefault.jpg$image
+www.bondipathshala.education##.plyr__poster
+
+! Oct 17, 2025 https://resources.apars.tech
+resources.apars.tech##.hover\:scale-105.transform.duration-300.transition-all.hover\:shadow-3xl.shadow-2xl.rounded-full.px-8.py-3.font-bold.text-white.hover\:to-emerald-700.hover\:from-green-600.to-emerald-600.from-green-500.bg-gradient-to-r.has-\[\>svg\]\:px-3.h-9.active\:bg-primary\/95.hover\:bg-primary\/90.bg-primary.touch-manipulation.aria-invalid\:border-destructive.dark\:aria-invalid\:ring-destructive\/40.aria-invalid\:ring-destructive\/20.focus-visible\:ring-\[3px\].focus-visible\:ring-ring\/50.focus-visible\:border-ring.outline-none.\[\&_svg\]\:shrink-0.shrink-0.\[\&_svg\:not\(\[class\*\=\'size-\'\]\)\]\:size-4.\[\&_svg\]\:pointer-events-none.disabled\:opacity-50.disabled\:pointer-events-none.text-sm.whitespace-nowrap.gap-2.justify-center.items-center.inline-flex
+
+! Oct 18, 2025 https://www.bondipathshala.education
+||www.bondipathshala.education/static/floatIcon/messenger2.png$image
+||www.bondipathshala.education/static/floatIcon/socialWhatsapp.png$image
+||www.bondipathshala.education/static/floatIcon/messenger2.png$image
+||www.bondipathshala.education/static/floatIcon/phone-call.png$image
+www.bondipathshala.education##.mt-12.space-y-6.py-8
+www.bondipathshala.education##.md\:mt-24.mt-12.footer-clr.w-full
+||www.bondipathshala.education/static/floatIcon/phone-call.png$image
+
+https://x.com/home
+
+! Oct 23, 2025 https://aniwatchtv.to
+aniwatchtv.to##.block_area_category.block_area
+
+! Oct 28, 2025 https://mangaplus.shueisha.co.jp
+mangaplus.shueisha.co.jp##.styles-module_footer_3vV0p.styles-module_container_3bCyC.Container-module_container_2pYA4
+mangaplus.shueisha.co.jp##.styles-module_navigation_2JSpv > li:nth-of-type(5)
+mangaplus.shueisha.co.jp##.styles-module_navigation_2JSpv > li:nth-of-type(7)
+||jumpg-assets.tokyo-cdn.com/secure/publisher_banner/10990.jpg?hash=xPvPaWI2KKpx3lDmnPlpyg&expires=2145884400$image
+mangaplus.shueisha.co.jp##.TitleDetail-module_sub_3Gl_e
+mangaplus.shueisha.co.jp##.TitleDetail-module_gridContainer_3ff95
+mangaplus.shueisha.co.jp##.ChapterList-module_separator_1Oam1
+
+! Oct 28, 2025 https://mangafire.to
+mangafire.to##.wrap
+
+! Oct 28, 2025 https://mangaplus.shueisha.co.jp
+mangaplus.shueisha.co.jp##.Comments-module_leaveBtn_1hM8H
+
+! Nov 11, 2025 https://muslimbangla.com
+muslimbangla.com##body > .w-full.h-full.relative
+muslimbangla.com##.border-\[\#1e4629\].border-t.w-full.font-kalpurush.text-white.bg-\[\#0a1e10\]
+muslimbangla.com##.relative.justify-center.items-center.flex.shadow-lg.rounded-full.p-3.text-white.bg-\[\#25D366\]
+muslimbangla.com##.overflow-hidden.\32 xl\:h-\[100px\].lg\:h-\[80px\].h-\[100px\].z-\[49\].w-full.left-0.bottom-0.fixed
+
+! Hide YouTube homepage recommendations only
+youtube.com##ytd-two-column-browse-results-renderer.style-scope:has(ytd-browse[page-subtype="home"])
+
+youtube.com##ytd-browse[page-subtype="home"] #contents.ytd-rich-grid-renderer
+
+! Nov 17, 2025 https://en.xchina.co
+en.xchina.co##.block-overlay
+
+! Jan 3, 2026 https://phyhunt.com
+phyhunt.com##body > .footer-flex-rw
+
+! Jan 5, 2026 https://www.youtube.com
+www.youtube.com##.ytp-button.ytp-fullscreen-grid-expand-button
+www.youtube.com##.ytp-fullscreen-grid-stills-container
+
+! Jan 6, 2026 https://phyhunt.com
+phyhunt.com##.sm\:py-6.py-4.sm\:px-6.px-4.to-purple-600.from-blue-600.bg-gradient-to-r
+phyhunt.com##.border-gray-200.border-t.to-white.from-gray-50.bg-gradient-to-br.py-12
+
+! Jan 7, 2026 https://acas.edu.bd
+acas.edu.bd##.pb-10.md\:px-12
+
+! Jan 9, 2026 https://www.youtube.com
+www.youtube.com###scroll-container > .ytd-feed-filter-chip-bar-renderer.style-scope
+www.youtube.com##.ytd-mini-guide-entry-renderer.style-scope.yt-simple-endpoint
+www.youtube.com##ytd-guide-section-renderer.ytd-guide-renderer.style-scope:nth-of-type(2)
+www.youtube.com##ytd-guide-section-renderer.ytd-guide-renderer.style-scope:nth-of-type(6)
+www.youtube.com##ytd-guide-section-renderer.ytd-guide-renderer.style-scope:nth-of-type(4)
+www.youtube.com###footer > .ytd-guide-renderer.style-scope
+www.youtube.com##ytd-guide-section-renderer.ytd-guide-renderer.style-scope:nth-of-type(1)
+www.youtube.com###logo-icon > .ytSpecIconShapeHost.yt-icon.style-scope.yt-icon-shape > div
+www.youtube.com###voice-search-button
+www.youtube.com###avatar-btn
+www.youtube.com###buttons > ytd-button-renderer.ytd-masthead.style-scope
+www.youtube.com###country-code
+
+! Feb 10, 2026 https://www.instagram.com
+www.instagram.com##.xfk6m8.x7coems.xwib8y2.xrw5ot4.x1y1aw1k.x78zum5.x1rohswg.x1n2onr6.x10wlt62.xw2csxc.x5yr21d.x1q0g3np.x1qjc9v5
+
+! Feb 26, 2026 https://www.facebook.com
+www.facebook.com##.xg6iff7.x443n21 > div:nth-of-type(2)
+
+! Feb 28, 2026 https://www.facebook.com
+www.facebook.com##.xz9dl7a.xf7dkkf.xv54qhq.x1a8lsjc.x1a02dak.x78zum5.x6s0dn4
+
+! Mar 8, 2026 https://notebooklm.google.com
+notebooklm.google.com##.ng-star-inserted.featured-projects-container
+
+! Mar 10, 2026 https://www.facebook.com
+www.facebook.com##.x1daaz14.x1vjfegm.x1cvmir6.x1xzczws.x1t2pt76.x2lah0s.xeuugli.x193iq5w.xdt5ytf.x78zum5.x1n2onr6.x9f619
+
+! Mar 26, 2026 https://phyhunt.com
+phyhunt.com###browser-warning
+
+! Apr 1, 2026 https://www.whitescreen.org
+www.whitescreen.org##.features-1.section
+www.whitescreen.org##.footer
+www.whitescreen.org##.ml-lg-auto.align-items-lg-center.navbar-nav
