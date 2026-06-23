@@ -1,0 +1,3 @@
+function wayshare-reset --wraps='sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Shared 2>/dev/null; sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Fedora_Portal 2>/dev/null' --description 'alias wayshare-reset sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Shared 2>/dev/null; sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Fedora_Portal 2>/dev/null'
+    sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Shared 2>/dev/null; sudo umount -fl /home/tamim/.local/share/waydroid/data/media/0/Download/Fedora_Portal 2>/dev/null $argv
+end

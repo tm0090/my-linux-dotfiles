@@ -31,11 +31,9 @@ alias yt='yt-dlp -f "bv*+ba/b" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
 
 alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Downloads/yt-dlp-videos/audio/%(title)s.%(ext)s"'
 
-
 # Reset the directory to the home directory on startup
 cd ~
 COLOR="$(shuf -n1 -e red green blue yellow magenta cyan white)"; fastfetch --logo-color-1 "$COLOR" --logo-color-2 "$COLOR" --logo-color-3 "$COLOR" --logo-color-4 "$COLOR" --logo-color-5 "$COLOR" --logo-color-6 "$COLOR" --logo-color-7 "$COLOR" --logo-color-8 "$COLOR" --logo-color-9 "$COLOR"
-
 
 # Auto git add, commit, and push for dotfiles
 dotpush() {
@@ -60,8 +58,8 @@ dotpush() {
     echo "Dotfiles updated and pushed successfully!"
 }
 
-
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/home/tamim/.lmstudio/bin"
 # End of LM Studio CLI section
 
+. "$HOME/.local/bin/env"
