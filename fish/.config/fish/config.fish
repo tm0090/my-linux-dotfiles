@@ -17,7 +17,7 @@ alias bangla='ibus start'
 
 # ------------------------------------------------------------------------------------- #
 
-
+alias gamerecord='scrcpy --video-codec=h264 --video-codec-options=color-format=1,color-matrix=1 --max-size=1920 --video-bit-rate=20M --max-fps=90 --record=output.mp4'
 
 # ------------------------------------------------------------------------------------- #
 
