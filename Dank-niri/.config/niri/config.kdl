@@ -295,6 +295,12 @@ window-rule {
     // default-window-height { fixed 600; }
 }
 
+window-rule {
+    match app-id=r#"^org\.jellyfin\.JellyfinDesktop$"#
+    // Set the width (choose proportion OR fixed)
+    default-column-width { proportion 1.0; } 
+   // default-column-width { fixed 800; }
+}
 
  
  

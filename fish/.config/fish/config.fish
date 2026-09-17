@@ -14,6 +14,7 @@ alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Download
 alias novideo="scrcpy --no-video --no-control"
 alias study='/home/tamim/Documents/study_shortcut.sh'
 alias bangla='ibus start'
+alias movieload='python3 /home/tamim/Documents/Projects/downloaderv3.py'
 
 # ------------------------------------------------------------------------------------- #
 
@@ -24,7 +25,11 @@ alias gamerecord='scrcpy --video-codec=h264 --video-codec-options=color-format=1
 # {Alias for safe system updates}
 
 alias fastup='sudo dnf upgrade --refresh'
-alias fullup='sudo dnf offline-upgrade download --refresh && sudo dnf offline-upgrade reboot'
+alias fullup='sudo dnf upgrade --refresh  ; flatpak update -y ; flatpak uninstall --unused -y'
+
+
+
+#  sudo dnf offline-upgrade download --refresh && sudo dnf offline-upgrade reboot
 
 # ------------------------------------------------------------------------------------- #
 
@@ -82,7 +87,4 @@ end
  
  
 
-# Added by LM Studio CLI (lms)
-set -gx PATH $PATH /home/tamim/.lmstudio/bin
-# End of LM Studio CLI section
 
