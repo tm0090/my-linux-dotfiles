@@ -3,8 +3,7 @@
 // ! CHANGES WILL BE OVERWRITTEN !
 // ! PLACE YOUR CUSTOM CONFIGURATION ELSEWHERE !
 
-recent-windows {
-    highlight {
-        corner-radius 5
-    }
+cursor {
+    xcursor-theme "default"
+    xcursor-size 24
 }

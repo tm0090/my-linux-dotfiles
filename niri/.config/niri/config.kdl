@@ -163,7 +163,13 @@ overview {
 // This line starts waybar, a commonly used bar for Wayland compositors.
 environment {
   XDG_CURRENT_DESKTOP "niri"
+  GTK_IM_MODULE "fcitx"
+  QT_IM_MODULE "fcitx"
+  XMODIFIERS "@im=fcitx"
+  SDL_IM_MODULE "fcitx"
 }
+
+spawn-at-startup "fcitx5" "-d"
 hotkey-overlay {
     skip-at-startup
 }
@@ -295,13 +301,46 @@ window-rule {
     // default-window-height { fixed 600; }
 }
 
-window-rule {
-    match app-id=r#"^org\.jellyfin\.JellyfinDesktop$"#
-    // Set the width (choose proportion OR fixed)
-    default-column-width { proportion 1.0; } 
-   // default-column-width { fixed 800; }
+
+ window-rule {
+    match app-id="yad"
+    open-floating true
 }
 
+ window-rule {
+    match title="^Total Video Duration$"
+    open-floating true
+}
+
+window-rule {
+    match title="^Send via Tailscale$"
+    open-floating true
+}
  
- 
- 
+include "dms/input.kdl"
+
+window-rule {
+    match app-id="^com\\.jaoushingan\\.WaydroidHelper\\.KeyMapper\\."
+    open-floating true
+    geometry-corner-radius 0
+}
+
+
+window-rule {
+    match app-id="^remind$" title="^Reminder$"
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^reminders\.py$"# title="^Reminder$"
+    open-floating true
+}
+
+
+window-rule {
+    match app-id="^reminders$" title="^Reminder$"
+    open-floating true
+}
+
+
+

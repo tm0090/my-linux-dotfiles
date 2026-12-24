@@ -14,11 +14,17 @@ alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Download
 alias novideo="scrcpy --no-video --no-control"
 alias study='/home/tamim/Documents/study_shortcut.sh'
 alias bangla='ibus start'
-alias movieload='python3 /home/tamim/Documents/Projects/downloaderv3.py'
+alias downloader-ftp='python3 /home/tamim/Documents/Projects/downloaderv3.py'
+alias movieload='python3 /home/tamim/Documents/Projects/H5ai_managerv2_bytm.py'
+alias renamer='python3 /home/tamim/Documents/Projects/smart-renamer.py'
 
 # ------------------------------------------------------------------------------------- #
 
-alias gamerecord='scrcpy --video-codec=h264 --video-codec-options=color-format=1,color-matrix=1 --max-size=1920 --video-bit-rate=20M --max-fps=90 --record=output.mp4'
+# alias gamerecord='scrcpy --video-codec=h264 --video-codec-options=color-format=1,color-matrix=1 --max-size=1920 --video-bit-rate=20M --max-fps=90 --record=output.mp4'
+
+ alias gamerecord='scrcpy --video-codec=h264 --video-encoder=c2.qti.avc.encoder --video-codec-options=bitrate-mode=2,color-standard=1 --max-size=1920 --video-bit-rate=40M --max-fps=60 --no-playback --stay-awake --record=$HOME/Downloads/test_40m.mkv'
+
+
 
 # ------------------------------------------------------------------------------------- #
 

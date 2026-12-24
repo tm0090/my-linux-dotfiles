@@ -5,7 +5,7 @@
 
 input {
     mouse {
-        accel-speed 0.0
+        accel-speed 0.1
     }
     touchpad {
         tap
@@ -14,4 +14,3 @@ input {
         dwt
     }
 }
-
