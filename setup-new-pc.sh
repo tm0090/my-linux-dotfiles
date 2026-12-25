@@ -4,7 +4,7 @@
 #   2. Optionally run the official interactive Dux installer
 #   3. Clone or sync ~/dotfiles, back up conflicts, stow selected configs
 #   4. Install the mpv-conf config
-#   5. Revert restored dotfiles from a timestamped backup
+#   5. Revert restored dotfiles from a timestamped backup (or all backups)
 set -euo pipefail
 
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
@@ -40,12 +40,14 @@ BACKUP_DIR=""
 MANIFEST=""
 MODE=""
 REVERT_DIR=""
+REVERT_ALL=0
 LATEST_BACKUP=""
 INPUT_MODE=""
 DEPS_STATUS="skipped"
 DOTS_STATUS="skipped"
 MPV_STATUS="skipped"
 DUX_STATUS="skipped"
+declare -A PROTECTED_PATHS=()
 
 STOW_PACKAGES=(fish fastfetch kitty)
 ARCH_PACKAGES=(
@@ -70,7 +72,8 @@ With no options, shows an interactive menu:
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
-  6) Exit
+  6) Revert all dotfiles backups (reset to default state)
+  7) Exit
 
 Setup options:
   --menu                  Show the interactive menu
@@ -79,6 +82,10 @@ Setup options:
                           removing paths added by that restore and restoring
                           replaced ones. Does not uninstall packages, Dux,
                           mpv-conf, or remove the dotfiles checkout.
+  --revert-all            Revert every dotfiles backup newest-to-oldest and
+                          clear leftover repo-managed links/copies, restoring
+                          the pre-setup default config state. Keeps packages,
+                          Dux, mpv-conf, the repo, and backup directories.
   -n, --dry-run           Show what would be done without changing anything
       --skip-packages     Skip dependency package installation
       --skip-deps         Alias for --skip-packages
@@ -124,6 +131,10 @@ while (($#)); do
     --revert=*)
       MODE="revert"
       REVERT_DIR="${1#*=}"
+      ;;
+    --revert-all|revert-all)
+      MODE="revert-all"
+      REVERT_ALL=1
       ;;
     -n|--dry-run)
       choose_install_mode
@@ -810,6 +821,7 @@ revert_backup() {
       mkdir -p -- "$(dirname -- "$dest")"
       remove_path "$dest" || true
       cp -a -- "$src" "$dest"
+      PROTECTED_PATHS["$rel"]=1
       restored=$((restored + 1))
       info "restored: $rel"
     done < <(find "$backup_dir" \( -type f -o -type l \) ! -name '.dotfiles-manifest' -print0 | sort -z)
@@ -860,6 +872,7 @@ revert_backup() {
     remove_path "$dest" || true
     mkdir -p -- "$(dirname -- "$dest")"
     cp -a -- "$src" "$dest"
+    PROTECTED_PATHS["$rel"]=1
     restored=$((restored + 1))
     info "restored: $rel"
   done < "$manifest"
@@ -905,6 +918,7 @@ revert_backup() {
     fi
     mkdir -p -- "$(dirname -- "$dest")"
     cp -a -- "$src" "$dest"
+    PROTECTED_PATHS["$rel"]=1
     restored=$((restored + 1))
     info "restored: $rel"
   done < "$manifest"
@@ -921,6 +935,127 @@ revert_backup() {
     info "Skipped:      $skipped path(s)"
   fi
   info "Backup kept:  $backup_dir"
+  info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+}
+
+is_protected_path() {
+  local rel="$1"
+  while :; do
+    [[ -z "${PROTECTED_PATHS[$rel]:-}" ]] || return 0
+    [[ "$rel" == */* ]] || return 1
+    rel="${rel%/*}"
+  done
+}
+
+cleanup_leftover_repo_file() {
+  local src="$1" rel="$2"
+  local dest="$HOME/$rel"
+  is_protected_path "$rel" && return 0
+
+  if is_repo_link "$dest" "$src"; then
+    remove_path "$dest" || return 0
+    LEFTOVER_REMOVED=$((LEFTOVER_REMOVED + 1))
+    info "removed leftover link: $rel"
+  elif [[ -f "$dest" && ! -L "$dest" ]] && cmp -s -- "$src" "$dest"; then
+    remove_path "$dest" || return 0
+    LEFTOVER_REMOVED=$((LEFTOVER_REMOVED + 1))
+    info "removed leftover file: $rel"
+  fi
+}
+
+cleanup_copy_tree_leftovers() {
+  local src_root="$1" rel_root="$2"
+  local src rel src_dir rel_dir dest_rel dest
+
+  [[ -d "$DOTFILES_DIR/$src_root" ]] || return 0
+
+  while IFS= read -r -d '' src; do
+    rel="${src#"$DOTFILES_DIR/$src_root"/}"
+    cleanup_leftover_repo_file "$src" "$rel_root/$rel"
+  done < <(find "$DOTFILES_DIR/$src_root" -type f -print0 | sort -z)
+
+  while IFS= read -r rel_dir; do
+    if [[ -n "$rel_dir" ]]; then
+      dest_rel="$rel_root/$rel_dir"
+    else
+      dest_rel="$rel_root"
+    fi
+    is_protected_path "$dest_rel" && continue
+    dest="$HOME/$dest_rel"
+    if [[ -d "$dest" && ! -L "$dest" ]] && rmdir -- "$dest" 2>/dev/null; then
+      LEFTOVER_DIRS_REMOVED=$((LEFTOVER_DIRS_REMOVED + 1))
+      info "removed leftover dir: $dest_rel"
+    fi
+  done < <(
+    {
+      printf '%s\n' ""
+      find "$DOTFILES_DIR/$src_root" -mindepth 1 -type d -printf '%P\n'
+    } | sort -r
+  )
+}
+
+cleanup_leftover_dotfiles() {
+  local pkg rel_top pkg_src rel src
+
+  if [[ ! -d "$DOTFILES_DIR" ]]; then
+    warn "Dotfiles checkout not found at $DOTFILES_DIR; skipping leftover repo-file cleanup."
+    return 0
+  fi
+
+  for pkg in "${STOW_PACKAGES[@]}"; do
+    rel_top=".config/$pkg"
+    pkg_src="$DOTFILES_DIR/$pkg/$rel_top"
+    [[ -d "$pkg_src" ]] || continue
+    while IFS= read -r -d '' src; do
+      rel="${src#"$pkg_src"/}"
+      cleanup_leftover_repo_file "$src" "$rel_top/$rel"
+    done < <(find "$pkg_src" -type f -print0 | sort -z)
+  done
+
+  cleanup_copy_tree_leftovers "niri/.config/niri" ".config/niri"
+  cleanup_copy_tree_leftovers "fonts/.local/share/fonts" ".local/share/fonts"
+}
+
+run_revert_all() {
+  local -a backups=()
+  local dir i
+
+  for dir in "$HOME"/dotfiles-backup-*; do
+    [[ -d "$dir" ]] || continue
+    backups+=("$dir")
+  done
+  if ((${#backups[@]} == 0)); then
+    die "No dotfiles backup directory found (~/dotfiles-backup-*)."
+  fi
+
+  if ((DRY_RUN)); then
+    info "[dry-run] would revert all dotfiles backups (newest first):"
+    for ((i = ${#backups[@]} - 1; i >= 0; i--)); do
+      info "  ${backups[$i]}"
+    done
+    info "[dry-run] would remove leftover repo-managed dotfiles not restored from a backup"
+    return 0
+  fi
+
+  for ((i = ${#backups[@]} - 1; i >= 0; i--)); do
+    revert_backup "${backups[$i]}"
+  done
+
+  LEFTOVER_REMOVED=0
+  LEFTOVER_DIRS_REMOVED=0
+  log "Cleaning up leftover dotfiles"
+  cleanup_leftover_dotfiles
+
+  if command -v fc-cache >/dev/null 2>&1 && [[ -d "$HOME/.local/share/fonts" ]]; then
+    info "Refreshing font cache"
+    fc-cache -f "$HOME/.local/share/fonts" || true
+  fi
+
+  log "Revert-all summary"
+  info "Backups reverted:           ${#backups[@]}"
+  info "Leftover repo files removed: $LEFTOVER_REMOVED"
+  info "Leftover empty dirs removed: $LEFTOVER_DIRS_REMOVED"
+  info "Backups kept:               ${#backups[@]} backup(s)"
   info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
 }
 
@@ -1073,10 +1208,11 @@ interactive_menu() {
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
-  6) Exit
+  6) Revert all dotfiles backups (reset to default state)
+  7) Exit
 
 EOF
-    printf '  Select [1-6]: '
+    printf '  Select [1-7]: '
     read_answer
     case "$REPLY" in
       1)
@@ -1155,11 +1291,24 @@ EOF
         fi
         ;;
       6)
+        printf '\n'
+        info "Revert all dotfiles backups:"
+        info "Applies backups newest-to-oldest and removes leftover repo links/copies."
+        info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+        printf '\n'
+        if confirm_action; then
+          run_revert_all
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      7)
         printf '\n  Bye.\n'
         exit 0
         ;;
       *)
-        info "Invalid choice. Enter 1-6."
+        info "Invalid choice. Enter 1-7."
         ;;
     esac
   done
@@ -1171,6 +1320,9 @@ case "$MODE" in
     ;;
   revert)
     run_revert
+    ;;
+  revert-all)
+    run_revert_all
     ;;
   install)
     run_install
