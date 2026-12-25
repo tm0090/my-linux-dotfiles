@@ -326,7 +326,7 @@ install_mpv_conf() {
   log "Installing mpv-conf"
 
   if ((DRY_RUN)); then
-    info "[dry-run] curl -fsSL $MPV_CONF_INSTALL_URL | sh"
+    info "[dry-run] curl -fsSL $MPV_CONF_INSTALL_URL | sh -s -- --install"
     MPV_STATUS="dry-run"
     return 0
   fi
@@ -342,7 +342,7 @@ install_mpv_conf() {
   fi
 
   local rc=0
-  if curl -fsSL "$MPV_CONF_INSTALL_URL" | sh; then
+  if curl -fsSL "$MPV_CONF_INSTALL_URL" | sh -s -- --install; then
     MPV_STATUS="installed"
   else
     rc=$?
