@@ -304,7 +304,7 @@ install_dependencies() {
   fi
 
   if ((DRY_RUN)); then
-    info "[dry-run] sudo pacman -Syu --needed --noconfirm ${ARCH_PACKAGES[*]}"
+    info "[dry-run] sudo pacman -Syu --needed ${ARCH_PACKAGES[*]}"
     DEPS_STATUS="dry-run"
     return 0
   fi
@@ -327,8 +327,9 @@ install_dependencies() {
   fi
 
   info "Missing packages: ${missing[*]}"
+  info "Review the pacman transaction and confirm with y when prompted."
   local rc=0
-  if sudo pacman -Syu --needed --noconfirm "${missing[@]}"; then
+  if sudo pacman -Syu --needed "${missing[@]}"; then
     DEPS_STATUS="installed"
     verify_commands
   else
