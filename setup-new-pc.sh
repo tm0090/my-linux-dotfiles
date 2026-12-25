@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# One-shot Arch-based setup for the dotfiles repo:
+# Arch-based setup and revert tool for the dotfiles repo:
 #   1. Install/confirm dotfile dependencies with pacman
 #   2. Optionally run the official interactive Dux installer
 #   3. Clone or sync ~/dotfiles, back up conflicts, stow selected configs
 #   4. Install the mpv-conf config
+#   5. Revert restored dotfiles from a timestamped backup
 set -euo pipefail
 
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
@@ -36,6 +37,11 @@ RUN_DOTS=1
 RUN_MPV=1
 DUX_MODE="ask"
 BACKUP_DIR=""
+MANIFEST=""
+MODE=""
+REVERT_DIR=""
+LATEST_BACKUP=""
+INPUT_MODE=""
 DEPS_STATUS="skipped"
 DOTS_STATUS="skipped"
 MPV_STATUS="skipped"
@@ -58,11 +64,21 @@ usage() {
   cat <<'EOF'
 Usage: setup-new-pc.sh [options]
 
-One-shot Arch-based setup: installs dotfile dependencies with pacman,
-optionally runs the official interactive Dux installer, restores selected
-dotfiles, and installs mpv-conf.
+With no options, shows an interactive menu:
+  1) Full setup (packages, optional Dux, dotfiles, mpv-conf)
+  2) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  3) Install dependencies only (no Dux or config changes)
+  4) Revert latest dotfiles backup
+  5) Revert a specific dotfiles backup
+  6) Exit
 
-Options:
+Setup options:
+  --menu                  Show the interactive menu
+  --install               Run the full setup without the menu
+  --revert [BACKUP_DIR]   Revert dotfiles from BACKUP_DIR (default: latest),
+                          removing paths added by that restore and restoring
+                          replaced ones. Does not uninstall packages, Dux,
+                          mpv-conf, or remove the dotfiles checkout.
   -n, --dry-run           Show what would be done without changing anything
       --skip-packages     Skip dependency package installation
       --skip-deps         Alias for --skip-packages
@@ -86,40 +102,71 @@ info() { printf '  %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
+choose_install_mode() {
+  [[ -n "$MODE" ]] || MODE="install"
+}
+
 while (($#)); do
   case "$1" in
+    --menu)
+      MODE="menu"
+      ;;
+    --install)
+      MODE="install"
+      ;;
+    --revert|revert)
+      MODE="revert"
+      if (($# >= 2)) && [[ "$2" != -* ]]; then
+        REVERT_DIR="$2"
+        shift
+      fi
+      ;;
+    --revert=*)
+      MODE="revert"
+      REVERT_DIR="${1#*=}"
+      ;;
     -n|--dry-run)
+      choose_install_mode
       DRY_RUN=1
       ;;
     --skip-packages|--skip-deps)
+      choose_install_mode
       RUN_DEPS=0
       ;;
     --skip-dots|--skip-dotfiles)
+      choose_install_mode
       RUN_DOTS=0
       ;;
     --skip-mpv)
+      choose_install_mode
       RUN_MPV=0
       ;;
     --dux)
+      choose_install_mode
       DUX_MODE="yes"
       ;;
     --no-dux|--skip-dux)
+      choose_install_mode
       DUX_MODE="no"
       ;;
     --repo-url)
       [[ $# -ge 2 ]] || die "--repo-url needs a value"
+      choose_install_mode
       REPO_URL="$2"
       shift
       ;;
     --repo-url=*)
+      choose_install_mode
       REPO_URL="${1#*=}"
       ;;
     --dotfiles-dir)
       [[ $# -ge 2 ]] || die "--dotfiles-dir needs a value"
+      choose_install_mode
       DOTFILES_DIR="$2"
       shift
       ;;
     --dotfiles-dir=*)
+      choose_install_mode
       DOTFILES_DIR="${1#*=}"
       ;;
     -h|--help)
@@ -135,7 +182,11 @@ while (($#)); do
   shift
 done
 
-if (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )) && [[ "$DUX_MODE" == "no" ]]; then
+if [[ -z "$MODE" ]]; then
+  MODE="menu"
+fi
+
+if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )) && [[ "$DUX_MODE" == "no" ]]; then
   die "Nothing to do: all setup stages are disabled."
 fi
 
@@ -147,33 +198,49 @@ if ((EUID == 0)); then
   die "Run this as your normal user, not root. Package steps call sudo themselves."
 fi
 
-# Back up an existing conflicting path into a single timestamped directory.
+# Create the timestamped backup directory and its revert manifest lazily on the
+# first actual change, so idempotent reruns do not create empty backups.
+init_backup() {
+  [[ -z "$MANIFEST" ]] || return 0
+
+  local stamp
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  BACKUP_DIR="$HOME/dotfiles-backup-$stamp"
+  local n=1
+  while [[ -e "$BACKUP_DIR" || -L "$BACKUP_DIR" ]]; do
+    BACKUP_DIR="$HOME/dotfiles-backup-$stamp-$n"
+    n=$((n + 1))
+  done
+  mkdir -p -- "$BACKUP_DIR"
+  MANIFEST="$BACKUP_DIR/.dotfiles-manifest"
+  printf 'home\t%s\n' "$HOME" > "$MANIFEST"
+  info "Backup: $BACKUP_DIR"
+}
+
+record_action() {
+  local kind="$1" action="$2" rel="$3" extra="${4:-}"
+  init_backup
+  printf '%s\t%s\t%s\t%s\n' "$kind" "$action" "$rel" "$extra" >> "$MANIFEST"
+}
+
+# Back up an existing conflicting path into the timestamped backup directory,
+# preserving its path relative to $HOME.
 backup_path() {
   local path="$1"
   local rel="${path#"$HOME"/}"
-  [[ "$rel" != "$path" ]] || rel="$(basename -- "$path")"
+  [[ "$rel" != "$path" ]] || rel="external/$(basename -- "$path")"
 
   if ((DRY_RUN)); then
     info "[dry-run] would back up: $rel"
+    BACKUP_REL="$rel"
     return 0
   fi
 
-  if [[ -z "$BACKUP_DIR" ]]; then
-    local stamp
-    stamp="$(date +%Y%m%d-%H%M%S)"
-    BACKUP_DIR="$HOME/dotfiles-backup-$stamp"
-    local n=1
-    while [[ -e "$BACKUP_DIR" || -L "$BACKUP_DIR" ]]; do
-      BACKUP_DIR="$HOME/dotfiles-backup-$stamp-$n"
-      n=$((n + 1))
-    done
-    mkdir -p "$BACKUP_DIR"
-    printf '  Replaced files will be backed up to %s\n' "$BACKUP_DIR"
-  fi
-
+  init_backup
   local dst="$BACKUP_DIR/$rel"
-  mkdir -p "$(dirname -- "$dst")"
+  mkdir -p -- "$(dirname -- "$dst")"
   mv -- "$path" "$dst"
+  BACKUP_REL="$rel"
   info "backed up: $rel"
 }
 
@@ -437,6 +504,36 @@ is_repo_link() {
   [[ -n "$dest_real" && "$dest_real" == "$src_real" ]]
 }
 
+# Create missing directories under $HOME (one component at a time), backing
+# up conflicts and recording created/replaced dirs for revert.
+ensure_home_dirs() {
+  local rel="$1"
+  local cur="" comp
+  local -a parts
+  IFS='/' read -r -a parts <<< "$rel"
+  for comp in "${parts[@]}"; do
+    [[ -n "$comp" ]] || continue
+    if [[ -z "$cur" ]]; then
+      cur="$comp"
+    else
+      cur="$cur/$comp"
+    fi
+    local dest="$HOME/$cur"
+    if [[ -d "$dest" ]]; then
+      # Existing real directories and symlinks to directories stay untouched.
+      continue
+    fi
+    if [[ -e "$dest" || -L "$dest" ]]; then
+      backup_path "$dest"
+      mkdir -- "$dest"
+      record_action dir replaced "$cur" "$BACKUP_REL"
+    else
+      mkdir -- "$dest"
+      record_action dir created "$cur"
+    fi
+  done
+}
+
 stow_package() {
   local pkg="$1"
   local rel_top=".config/$pkg"
@@ -451,17 +548,47 @@ stow_package() {
       info "$rel_top is already a directory symlink to the repo; leaving it as-is."
       return 0
     fi
-    backup_path "$target_root"
-    if ((DRY_RUN)); then
-      info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
-      return 0
+  fi
+
+  if ((DRY_RUN)); then
+    if [[ -L "$target_root" ]] || { [[ -e "$target_root" ]] && [[ ! -d "$target_root" ]]; }; then
+      backup_path "$target_root"
     fi
-  elif [[ -e "$target_root" && ! -d "$target_root" ]]; then
+    while IFS= read -r -d '' srcdir; do
+      rel="${srcdir#"$pkg_src"/}"
+      dest="$target_root/$rel"
+      if [[ -L "$dest" ]]; then
+        if ! is_repo_link "$dest" "$srcdir"; then
+          backup_path "$dest"
+        fi
+      elif [[ -e "$dest" && ! -d "$dest" ]]; then
+        backup_path "$dest"
+      fi
+    done < <(find "$pkg_src" -mindepth 1 -type d -print0 | sort -z)
+    while IFS= read -r -d '' src; do
+      rel="${src#"$pkg_src"/}"
+      dest="$target_root/$rel"
+      if is_repo_link "$dest" "$src"; then
+        continue
+      fi
+      if [[ -e "$dest" || -L "$dest" ]]; then
+        backup_path "$dest"
+      else
+        info "[dry-run] would link: $rel_top/$rel"
+      fi
+    done < <(find "$pkg_src" -type f -print0 | sort -z)
+    info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
+    return 0
+  fi
+
+  ensure_home_dirs "$(dirname -- "$rel_top")"
+  if [[ -L "$target_root" ]] || { [[ -e "$target_root" ]] && [[ ! -d "$target_root" ]]; }; then
     backup_path "$target_root"
-    if ((DRY_RUN)); then
-      info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
-      return 0
-    fi
+    mkdir -- "$target_root"
+    record_action dir replaced "$rel_top" "$BACKUP_REL"
+  elif [[ ! -d "$target_root" ]]; then
+    mkdir -- "$target_root"
+    record_action dir created "$rel_top"
   fi
 
   # Clear conflicting subdirectories/symlinks inside the package target.
@@ -469,11 +596,19 @@ stow_package() {
     rel="${srcdir#"$pkg_src"/}"
     dest="$target_root/$rel"
     if [[ -L "$dest" ]]; then
-      if ! is_repo_link "$dest" "$srcdir"; then
-        backup_path "$dest"
+      if is_repo_link "$dest" "$srcdir"; then
+        continue
       fi
+      backup_path "$dest"
+      mkdir -- "$dest"
+      record_action dir replaced "$rel_top/$rel" "$BACKUP_REL"
     elif [[ -e "$dest" && ! -d "$dest" ]]; then
       backup_path "$dest"
+      mkdir -- "$dest"
+      record_action dir replaced "$rel_top/$rel" "$BACKUP_REL"
+    elif [[ ! -d "$dest" ]]; then
+      mkdir -- "$dest"
+      record_action dir created "$rel_top/$rel"
     fi
   done < <(find "$pkg_src" -mindepth 1 -type d -print0 | sort -z)
 
@@ -486,43 +621,29 @@ stow_package() {
     fi
     if [[ -e "$dest" || -L "$dest" ]]; then
       backup_path "$dest"
+      record_action file replaced "$rel_top/$rel" "$BACKUP_REL"
+    else
+      record_action file added "$rel_top/$rel"
     fi
   done < <(find "$pkg_src" -type f -print0 | sort -z)
 
-  if ((DRY_RUN)); then
-    info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
-  else
-    stow --no-folding -v -d "$DOTFILES_DIR" -t "$HOME" "$pkg"
-  fi
+  stow --no-folding -v -d "$DOTFILES_DIR" -t "$HOME" "$pkg"
 }
 
 copy_tree() {
   local src_root="$1" dst_root="$2" label="$3"
+  local rel_root="${dst_root#"$HOME"/}"
   local rel src dest srcdir
   local copied=0 backed_up=0 unchanged=0
 
   [[ -d "$src_root" ]] || die "Missing repo directory: $src_root"
+  [[ "$rel_root" != "$dst_root" ]] || die "Refusing to restore outside HOME: $dst_root"
   info "Restoring $label -> $dst_root"
 
-  if [[ -L "$dst_root" ]]; then
-    backup_path "$dst_root"
-    if ((DRY_RUN)); then
-      info "[dry-run] would create $dst_root and copy repo files there"
-      return 0
-    fi
-  elif [[ -e "$dst_root" && ! -d "$dst_root" ]]; then
-    backup_path "$dst_root"
-  fi
-
-  if [[ ! -e "$dst_root" ]]; then
-    if ((DRY_RUN)); then
-      info "[dry-run] would create $dst_root and copy $(find "$src_root" -type f | wc -l) file(s)"
-      return 0
-    fi
-    mkdir -p -- "$dst_root"
-  fi
-
   if ((DRY_RUN)); then
+    if [[ -L "$dst_root" ]] || { [[ -e "$dst_root" ]] && [[ ! -d "$dst_root" ]]; }; then
+      backup_path "$dst_root"
+    fi
     while IFS= read -r -d '' src; do
       rel="${src#"$src_root"/}"
       dest="$dst_root/$rel"
@@ -539,15 +660,27 @@ copy_tree() {
     return 0
   fi
 
+  ensure_home_dirs "$(dirname -- "$rel_root")"
+  if [[ -L "$dst_root" ]] || { [[ -e "$dst_root" ]] && [[ ! -d "$dst_root" ]]; }; then
+    backup_path "$dst_root"
+    mkdir -- "$dst_root"
+    record_action dir replaced "$rel_root" "$BACKUP_REL"
+  elif [[ ! -d "$dst_root" ]]; then
+    mkdir -- "$dst_root"
+    record_action dir created "$rel_root"
+  fi
+
   # Fix conflicting directories first so paths inside them can be written.
   while IFS= read -r -d '' srcdir; do
     rel="${srcdir#"$src_root"/}"
     dest="$dst_root/$rel"
     if [[ -L "$dest" ]] || { [[ -e "$dest" ]] && [[ ! -d "$dest" ]]; }; then
       backup_path "$dest"
-      mkdir -p -- "$dest"
-    elif [[ ! -e "$dest" ]]; then
-      mkdir -p -- "$dest"
+      mkdir -- "$dest"
+      record_action dir replaced "$rel_root/$rel" "$BACKUP_REL"
+    elif [[ ! -d "$dest" ]]; then
+      mkdir -- "$dest"
+      record_action dir created "$rel_root/$rel"
     fi
   done < <(find "$src_root" -mindepth 1 -type d -print0 | sort -z)
 
@@ -564,7 +697,10 @@ copy_tree() {
     fi
     if [[ -e "$dest" || -L "$dest" ]]; then
       backup_path "$dest"
+      record_action file replaced "$rel_root/$rel" "$BACKUP_REL"
       backed_up=$((backed_up + 1))
+    else
+      record_action file added "$rel_root/$rel"
     fi
     cp -a -- "$src" "$dest"
     copied=$((copied + 1))
@@ -623,40 +759,223 @@ restore_dotfiles() {
   fi
 }
 
-if ((RUN_DEPS)); then
-  install_dependencies
-fi
+latest_backup() {
+  LATEST_BACKUP=""
+  local dir
+  for dir in "$HOME"/dotfiles-backup-*; do
+    [[ -d "$dir" ]] || continue
+    LATEST_BACKUP="$dir"
+  done
+}
 
-maybe_install_dux
+validate_rel() {
+  case "$1" in
+    ""|/*|.|..|../*|*/..|*/../*) return 1 ;;
+  esac
+  return 0
+}
 
-if ((RUN_DOTS)); then
-  restore_dotfiles
-fi
+remove_path() {
+  local path="$1"
+  if [[ -e "$path" || -L "$path" ]]; then
+    rm -rf -- "$path"
+    return 0
+  fi
+  return 1
+}
 
-if ((RUN_MPV)); then
-  install_mpv_conf
-fi
+# Revert restored dotfiles from a backup manifest. Only config paths touched by
+# that restore are changed; packages, Dux, mpv-conf, and the checkout stay put.
+revert_backup() {
+  local backup_dir="$1"
+  [[ -d "$backup_dir" ]] || die "Backup directory not found: $backup_dir"
 
-log "Setup summary"
-info "Dependencies: $DEPS_STATUS"
-info "Dux:          $DUX_STATUS"
-info "Dotfiles:     $DOTS_STATUS"
-info "mpv-conf:     $MPV_STATUS"
-info "Repo:         $DOTFILES_DIR"
-info "Stowed:       ${STOW_PACKAGES[*]}"
-info "Copied:       niri configs, mochiy-pop-one Japanese font"
-if [[ -n "$BACKUP_DIR" ]]; then
-  info "Backup:       $BACKUP_DIR"
-else
-  info "Backup:       none needed"
-fi
+  local manifest="$backup_dir/.dotfiles-manifest"
+  local kind action rel extra src dest
+  local removed=0 restored=0 dirs_removed=0 skipped=0
 
-if ((DRY_RUN)); then
-  info "Dry run only; nothing was changed."
-  exit 0
-fi
+  log "Reverting dotfiles"
+  info "Backup: $backup_dir"
 
-cat <<'EOF'
+  if [[ ! -f "$manifest" ]]; then
+    info "No manifest found; restoring backed-up files only."
+    while IFS= read -r -d '' src; do
+      rel="${src#"$backup_dir"/}"
+      if ! validate_rel "$rel"; then
+        warn "Skipping unsafe backup path: $rel"
+        skipped=$((skipped + 1))
+        continue
+      fi
+      dest="$HOME/$rel"
+      mkdir -p -- "$(dirname -- "$dest")"
+      remove_path "$dest" || true
+      cp -a -- "$src" "$dest"
+      restored=$((restored + 1))
+      info "restored: $rel"
+    done < <(find "$backup_dir" \( -type f -o -type l \) ! -name '.dotfiles-manifest' -print0 | sort -z)
+
+    if command -v fc-cache >/dev/null 2>&1 && [[ -d "$HOME/.local/share/fonts" ]]; then
+      info "Refreshing font cache"
+      fc-cache -f "$HOME/.local/share/fonts" || true
+    fi
+
+    log "Revert summary"
+    info "Restored:     $restored path(s)"
+    info "Removed:      0"
+    info "Backup kept:  $backup_dir"
+    info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+    return 0
+  fi
+
+  # 1. Remove files/symlinks that the restore added.
+  while IFS=$'\t' read -r kind action rel extra; do
+    [[ "$kind" == "file" && "$action" == "added" ]] || continue
+    if ! validate_rel "$rel"; then
+      warn "Skipping unsafe manifest path: $rel"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    dest="$HOME/$rel"
+    if remove_path "$dest"; then
+      removed=$((removed + 1))
+      info "removed: $rel"
+    fi
+  done < "$manifest"
+
+  # 2. Restore files/symlinks that the restore replaced.
+  while IFS=$'\t' read -r kind action rel extra; do
+    [[ "$kind" == "file" && "$action" == "replaced" ]] || continue
+    if ! validate_rel "$rel" || ! validate_rel "$extra"; then
+      warn "Skipping unsafe manifest path: $rel"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    src="$backup_dir/$extra"
+    if [[ ! -e "$src" && ! -L "$src" ]]; then
+      warn "Missing backup entry: $extra"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    dest="$HOME/$rel"
+    remove_path "$dest" || true
+    mkdir -p -- "$(dirname -- "$dest")"
+    cp -a -- "$src" "$dest"
+    restored=$((restored + 1))
+    info "restored: $rel"
+  done < "$manifest"
+
+  # 3. Remove now-empty directories that the restore created.
+  while IFS= read -r rel; do
+    validate_rel "$rel" || continue
+    dest="$HOME/$rel"
+    if [[ -d "$dest" && ! -L "$dest" ]] && rmdir -- "$dest" 2>/dev/null; then
+      dirs_removed=$((dirs_removed + 1))
+      info "removed dir: $rel"
+    fi
+  done < <(awk -F '\t' '$1 == "dir" && $2 == "created" { print $3 }' "$manifest" | sort -r)
+
+  # 4. Restore paths that were replaced by directories, if still empty.
+  while IFS=$'\t' read -r kind action rel extra; do
+    [[ "$kind" == "dir" && "$action" == "replaced" ]] || continue
+    if ! validate_rel "$rel" || ! validate_rel "$extra"; then
+      warn "Skipping unsafe manifest path: $rel"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    src="$backup_dir/$extra"
+    if [[ ! -e "$src" && ! -L "$src" ]]; then
+      warn "Missing backup entry: $extra"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    dest="$HOME/$rel"
+    if [[ -d "$dest" && ! -L "$dest" ]]; then
+      if [[ -n "$(ls -A -- "$dest" 2>/dev/null || true)" ]]; then
+        warn "Skipping restore of $rel: $dest is not empty."
+        skipped=$((skipped + 1))
+        continue
+      fi
+      rmdir -- "$dest" || {
+        warn "Skipping restore of $rel: could not remove $dest."
+        skipped=$((skipped + 1))
+        continue
+      }
+    elif [[ -e "$dest" || -L "$dest" ]]; then
+      remove_path "$dest" || true
+    fi
+    mkdir -p -- "$(dirname -- "$dest")"
+    cp -a -- "$src" "$dest"
+    restored=$((restored + 1))
+    info "restored: $rel"
+  done < "$manifest"
+
+  if command -v fc-cache >/dev/null 2>&1 && [[ -d "$HOME/.local/share/fonts" ]]; then
+    info "Refreshing font cache"
+    fc-cache -f "$HOME/.local/share/fonts" || true
+  fi
+
+  log "Revert summary"
+  info "Restored:     $restored path(s)"
+  info "Removed:      $removed file(s), $dirs_removed dir(s)"
+  if ((skipped > 0)); then
+    info "Skipped:      $skipped path(s)"
+  fi
+  info "Backup kept:  $backup_dir"
+  info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+}
+
+run_revert() {
+  local target="$REVERT_DIR"
+  if [[ -z "$target" ]]; then
+    latest_backup
+    target="$LATEST_BACKUP"
+    [[ -n "$target" ]] || die "No dotfiles backup directory found (~/dotfiles-backup-*)."
+  fi
+
+  if ((DRY_RUN)); then
+    info "[dry-run] would revert dotfiles from $target"
+    return 0
+  fi
+  revert_backup "$target"
+}
+
+run_install() {
+  if ((RUN_DEPS)); then
+    install_dependencies
+  fi
+
+  maybe_install_dux
+
+  if ((RUN_DOTS)); then
+    restore_dotfiles
+  fi
+
+  if ((RUN_MPV)); then
+    install_mpv_conf
+  fi
+
+  log "Setup summary"
+  info "Dependencies: $DEPS_STATUS"
+  info "Dux:          $DUX_STATUS"
+  info "Dotfiles:     $DOTS_STATUS"
+  info "mpv-conf:     $MPV_STATUS"
+  info "Repo:         $DOTFILES_DIR"
+  if ((RUN_DOTS)); then
+    info "Stowed:       ${STOW_PACKAGES[*]}"
+    info "Copied:       niri configs, mochiy-pop-one Japanese font"
+  fi
+  if [[ -n "$BACKUP_DIR" ]]; then
+    info "Backup:       $BACKUP_DIR"
+  else
+    info "Backup:       none needed"
+  fi
+
+  if ((DRY_RUN)); then
+    info "Dry run only; nothing was changed."
+    return 0
+  fi
+
+  cat <<'EOF'
 
 Manual steps still remaining:
   - Log out/in or reboot after package and shell changes.
@@ -665,6 +984,195 @@ Manual steps still remaining:
   - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
 EOF
 
-if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
-  exit 1
-fi
+  if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
+    return 1
+  fi
+  return 0
+}
+
+read_answer() {
+  if [[ "$INPUT_MODE" == "tty" ]]; then
+    IFS= read -r REPLY < /dev/tty || REPLY=""
+  else
+    IFS= read -r REPLY || REPLY=""
+  fi
+}
+
+confirm_action() {
+  printf '  Proceed? [y/N]: '
+  read_answer
+  case "$REPLY" in
+    y|Y|yes|YES) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+revert_specific_from_menu() {
+  local -a backups=()
+  local dir i idx choice target
+
+  for dir in "$HOME"/dotfiles-backup-*; do
+    [[ -d "$dir" ]] || continue
+    backups+=("$dir")
+  done
+  if ((${#backups[@]} == 0)); then
+    warn "No dotfiles backup directory found (~/dotfiles-backup-*)."
+    return 1
+  fi
+
+  printf '\n  Available dotfiles backups (newest first):\n\n'
+  idx=1
+  for ((i = ${#backups[@]} - 1; i >= 0; i--)); do
+    printf '    %d) %s\n' "$idx" "${backups[$i]}"
+    idx=$((idx + 1))
+  done
+  printf '\n  Select backup [1]: '
+  read_answer
+  choice="${REPLY:-1}"
+  if [[ ! "$choice" =~ ^[0-9]+$ ]] || ((choice < 1 || choice > ${#backups[@]})); then
+    warn "Invalid backup choice: $choice"
+    return 1
+  fi
+
+  target="${backups[${#backups[@]} - choice]}"
+  printf '\n'
+  info "Revert dotfiles from backup:"
+  info "$target"
+  info "Removes paths added by that restore and restores replaced paths."
+  info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+  printf '\n'
+  if confirm_action; then
+    revert_backup "$target"
+  else
+    info "Cancelled."
+  fi
+  return 0
+}
+
+interactive_menu() {
+  if { true </dev/tty; } 2>/dev/null; then
+    INPUT_MODE="tty"
+  elif [[ -t 0 ]]; then
+    INPUT_MODE="stdin"
+  else
+    die "Interactive menu needs a terminal. Use --install, --revert, or setup flags."
+  fi
+
+  while true; do
+    latest_backup
+    printf '\n  dotfiles setup\n  ==============\n\n'
+    if [[ -n "$LATEST_BACKUP" ]]; then
+      info "Latest backup: $LATEST_BACKUP"
+    else
+      info "Latest backup: none"
+    fi
+    cat <<'EOF'
+
+  1) Full setup (packages + Dux prompt + dotfiles + mpv-conf)
+  2) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  3) Install dependencies only (no Dux or config changes)
+  4) Revert latest dotfiles backup
+  5) Revert a specific dotfiles backup
+  6) Exit
+
+EOF
+    printf '  Select [1-6]: '
+    read_answer
+    case "$REPLY" in
+      1)
+        printf '\n'
+        info "Full setup:"
+        info "Dependencies, optional Dux installer, dotfiles, mpv-conf"
+        printf '\n'
+        if confirm_action; then
+          MODE="install"
+          RUN_DEPS=1
+          RUN_DOTS=1
+          RUN_MPV=1
+          DUX_MODE="ask"
+          run_install || exit 1
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      2)
+        printf '\n'
+        info "Restore dotfiles only:"
+        info "Stow fish/fastfetch/kitty; copy niri configs and fonts"
+        printf '\n'
+        if confirm_action; then
+          MODE="install"
+          RUN_DEPS=0
+          RUN_DOTS=1
+          RUN_MPV=0
+          DUX_MODE="no"
+          run_install || exit 1
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      3)
+        printf '\n'
+        info "Install dependencies only:"
+        info "pacman packages; no Dux, dotfiles, or mpv-conf changes"
+        printf '\n'
+        if confirm_action; then
+          MODE="install"
+          RUN_DEPS=1
+          RUN_DOTS=0
+          RUN_MPV=0
+          DUX_MODE="no"
+          run_install || exit 1
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      4)
+        latest_backup
+        if [[ -z "$LATEST_BACKUP" ]]; then
+          warn "No dotfiles backup directory found (~/dotfiles-backup-*)."
+          continue
+        fi
+        printf '\n'
+        info "Revert latest dotfiles backup:"
+        info "$LATEST_BACKUP"
+        info "Removes paths added by that restore and restores replaced paths."
+        info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+        printf '\n'
+        if confirm_action; then
+          revert_backup "$LATEST_BACKUP"
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      5)
+        if revert_specific_from_menu; then
+          exit 0
+        fi
+        ;;
+      6)
+        printf '\n  Bye.\n'
+        exit 0
+        ;;
+      *)
+        info "Invalid choice. Enter 1-6."
+        ;;
+    esac
+  done
+}
+
+case "$MODE" in
+  menu)
+    interactive_menu
+    ;;
+  revert)
+    run_revert
+    ;;
+  install)
+    run_install
+    ;;
+esac
