@@ -43,21 +43,24 @@ alias fullup='sudo dnf upgrade --refresh  ; flatpak update -y ; flatpak uninstal
 
 # ------------------------------------------------------------------------------------- #
 
-# {Fastfetch random name/logo color function}
- 
+# {Fastfetch random name/logo color as the fish greeting}
+# Override fish_greeting so fish's default welcome text is not shown.
+
 function rand_rgb
     # Generates a single random hex code (e.g., #A34CFF)
     printf "#%02x%02x%02x" (random 0 255) (random 0 255) (random 0 255)
 end
 
-if status is-interactive
-    cd ~
-
+function fish_greeting
     # 1. Generate ONE random hex color
-    set random_hex_color (rand_rgb)
+    set -l random_hex_color (rand_rgb)
 
     # 2. Run fastfetch, applying the single random color to the logo's only color slot ($1)
     fastfetch --logo-color-1 $random_hex_color
+end
+
+if status is-interactive
+    cd ~
 end
 
 # ------------------------------------------------------------------------------------- #
