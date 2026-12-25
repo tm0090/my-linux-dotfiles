@@ -5,6 +5,7 @@
 #   3. Clone or sync ~/dotfiles, back up conflicts, stow selected configs
 #   4. Install the mpv-conf config
 #   5. Revert restored dotfiles from a timestamped backup (or all backups)
+#      Reverts dotfiles/config only; mpv/mpv-conf is not reverted.
 set -euo pipefail
 
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
@@ -72,7 +73,7 @@ With no options, shows an interactive menu:
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
-  6) Revert all dotfiles backups (reset to default state)
+  6) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
   7) Exit
 
 Setup options:
@@ -84,7 +85,7 @@ Setup options:
                           mpv-conf, or remove the dotfiles checkout.
   --revert-all            Revert every dotfiles backup newest-to-oldest and
                           clear leftover repo-managed links/copies, restoring
-                          the pre-setup default config state. Keeps packages,
+                          the pre-setup default dotfiles state. Keeps packages,
                           Dux, mpv-conf, the repo, and backup directories.
   -n, --dry-run           Show what would be done without changing anything
       --skip-packages     Skip dependency package installation
@@ -97,6 +98,11 @@ Setup options:
       --repo-url URL      Dotfiles Git remote to clone/fetch
       --dotfiles-dir DIR  Dotfiles checkout path (default: repo root or ~/dotfiles)
   -h, --help              Show this help
+
+Revert scope:
+  --revert, --revert-all, and menu options 4-6 only touch dotfiles/config.
+  mpv/mpv-conf is NOT reverted, including ~/.config/mpv and ~/mpv-backup-*.
+  To reset mpv, delete ~/.config/mpv manually (or use mpv-conf's installer).
 
 Restored dotfiles:
   stow: fish, fastfetch, kitty
@@ -796,7 +802,7 @@ remove_path() {
 }
 
 # Revert restored dotfiles from a backup manifest. Only config paths touched by
-# that restore are changed; packages, Dux, mpv-conf, and the checkout stay put.
+# that restore are changed; packages, Dux, mpv/mpv-conf, and the checkout stay put.
 revert_backup() {
   local backup_dir="$1"
   [[ -d "$backup_dir" ]] || die "Backup directory not found: $backup_dir"
@@ -835,7 +841,8 @@ revert_backup() {
     info "Restored:     $restored path(s)"
     info "Removed:      0"
     info "Backup kept:  $backup_dir"
-    info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+    info "Packages, Dux, and the dotfiles checkout were left untouched."
+    info "mpv/mpv-conf was NOT reverted; delete ~/.config/mpv manually to reset it."
     return 0
   fi
 
@@ -935,7 +942,8 @@ revert_backup() {
     info "Skipped:      $skipped path(s)"
   fi
   info "Backup kept:  $backup_dir"
-  info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+  info "Packages, Dux, and the dotfiles checkout were left untouched."
+  info "mpv/mpv-conf was NOT reverted; delete ~/.config/mpv manually to reset it."
 }
 
 is_protected_path() {
@@ -1034,6 +1042,7 @@ run_revert_all() {
       info "  ${backups[$i]}"
     done
     info "[dry-run] would remove leftover repo-managed dotfiles not restored from a backup"
+    info "[dry-run] mpv/mpv-conf would NOT be reverted; delete ~/.config/mpv manually to reset it"
     return 0
   fi
 
@@ -1056,7 +1065,8 @@ run_revert_all() {
   info "Leftover repo files removed: $LEFTOVER_REMOVED"
   info "Leftover empty dirs removed: $LEFTOVER_DIRS_REMOVED"
   info "Backups kept:               ${#backups[@]} backup(s)"
-  info "Packages, Dux, mpv-conf, and the dotfiles checkout were left untouched."
+  info "Packages, Dux, and the dotfiles checkout were left untouched."
+  info "mpv/mpv-conf was NOT reverted; delete ~/.config/mpv manually to reset it."
 }
 
 run_revert() {
@@ -1174,7 +1184,8 @@ revert_specific_from_menu() {
   info "Revert dotfiles from backup:"
   info "$target"
   info "Removes paths added by that restore and restores replaced paths."
-  info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+  info "Leaves packages, Dux, and the dotfiles checkout untouched."
+  info "mpv/mpv-conf is NOT reverted; delete ~/.config/mpv manually to reset it."
   printf '\n'
   if confirm_action; then
     revert_backup "$target"
@@ -1208,8 +1219,11 @@ interactive_menu() {
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
-  6) Revert all dotfiles backups (reset to default state)
+  6) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
   7) Exit
+
+  Revert options 4-6 only touch dotfiles/config; mpv/mpv-conf is not reverted.
+  To reset mpv, delete ~/.config/mpv manually.
 
 EOF
     printf '  Select [1-7]: '
@@ -1276,7 +1290,8 @@ EOF
         info "Revert latest dotfiles backup:"
         info "$LATEST_BACKUP"
         info "Removes paths added by that restore and restores replaced paths."
-        info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+        info "Leaves packages, Dux, and the dotfiles checkout untouched."
+        info "mpv/mpv-conf is NOT reverted; delete ~/.config/mpv manually to reset it."
         printf '\n'
         if confirm_action; then
           revert_backup "$LATEST_BACKUP"
@@ -1294,7 +1309,9 @@ EOF
         printf '\n'
         info "Revert all dotfiles backups:"
         info "Applies backups newest-to-oldest and removes leftover repo links/copies."
-        info "Leaves packages, Dux, mpv-conf, and the dotfiles checkout untouched."
+        info "Dotfiles only: mpv/mpv-conf is NOT reverted."
+        info "To reset mpv, delete ~/.config/mpv manually."
+        info "Leaves packages, Dux, and the dotfiles checkout untouched."
         printf '\n'
         if confirm_action; then
           run_revert_all
