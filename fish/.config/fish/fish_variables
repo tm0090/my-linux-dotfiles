@@ -1,6 +1,0 @@
-# This file contains fish universal variable definitions.
-# VERSION: 3.0
-SETUVAR --export XDG_CURRENT_DESKTOP:GNOME
-SETUVAR __fish_initialized:4300
-SETUVAR fish_greeting:\x1d
-SETUVAR fish_user_paths:/home/tamim/\x2eopencode/bin\x1e/home/tamim/\x2elocal/bin\x1e/usr/lib/ccache/bin/\x20\x7e/\x2ecargo/bin/\x1e\x7e/\x2elocal/bin/

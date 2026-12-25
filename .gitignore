@@ -1,1 +1,3 @@
 Wallpapers/
+# Generated per-machine fish state; rewritten on every shell startup.
+fish/.config/fish/fish_variables

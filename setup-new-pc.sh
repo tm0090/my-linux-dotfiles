@@ -379,7 +379,22 @@ sync_dotfiles() {
     die "$DOTFILES_DIR exists but is not a Git checkout. Move it aside or pass --dotfiles-dir."
   fi
 
-  if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain)" ]]; then
+  # fish rewrites this generated state file on startup. Older checkouts tracked
+  # it; discard tracked churn so syncing can proceed, then clean up the stale link.
+  local fish_vars="fish/.config/fish/fish_variables"
+  if git -C "$DOTFILES_DIR" ls-files --error-unmatch "$fish_vars" >/dev/null 2>&1; then
+    if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain -- "$fish_vars")" ]]; then
+      if ((DRY_RUN)); then
+        info "[dry-run] would reset generated $fish_vars"
+      else
+        git -C "$DOTFILES_DIR" checkout -- "$fish_vars" 2>/dev/null || true
+      fi
+    fi
+  fi
+
+  local dirty
+  dirty="$(git -C "$DOTFILES_DIR" status --porcelain -- . ":(exclude)$fish_vars" 2>/dev/null || true)"
+  if [[ -n "$dirty" ]]; then
     if ((DRY_RUN)); then
       warn "$DOTFILES_DIR has uncommitted changes; a real run would stop here."
       return 0
@@ -399,6 +414,18 @@ sync_dotfiles() {
   git -C "$DOTFILES_DIR" merge --ff-only -q origin/main || {
     die "Cannot fast-forward $DOTFILES_DIR to origin/main. Resolve local commits first."
   }
+
+  # fish_variables is per-machine state now. If this pull removed it from the
+  # repo, delete the stow link left behind so fish can create a local file.
+  local repo_fish_vars home_fish_vars
+  repo_fish_vars="$(cd -- "$DOTFILES_DIR" && pwd -P)/fish/.config/fish/fish_variables"
+  home_fish_vars="$HOME/.config/fish/fish_variables"
+  if [[ ! -e "$repo_fish_vars" && -L "$home_fish_vars" ]]; then
+    if [[ "$(readlink -f -- "$home_fish_vars" 2>/dev/null || true)" == "$repo_fish_vars" ]]; then
+      rm -f -- "$home_fish_vars"
+      info "Removed stale fish_variables link; fish will recreate it as local state."
+    fi
+  fi
 }
 
 is_repo_link() {
