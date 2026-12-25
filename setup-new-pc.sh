@@ -7,7 +7,19 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "$SCRIPT_DIR/fish/.config/fish/config.fish" ]]; then
+
+is_git_checkout() {
+  local dir="$1"
+  local top
+  [[ -d "$dir" ]] || return 1
+  command -v git >/dev/null 2>&1 || return 1
+  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || return 1
+  [[ "$(cd -- "$top" && pwd -P)" == "$(cd -- "$dir" && pwd -P)" ]]
+}
+
+# Use the repo containing this script only when it is a real Git checkout.
+# A downloaded ZIP extraction falls back to ~/dotfiles, which gets cloned below.
+if [[ -f "$SCRIPT_DIR/fish/.config/fish/config.fish" ]] && is_git_checkout "$SCRIPT_DIR"; then
   DEFAULT_DOTFILES_DIR="$SCRIPT_DIR"
 else
   DEFAULT_DOTFILES_DIR="$HOME/dotfiles"
@@ -329,14 +341,6 @@ install_mpv_conf() {
     warn "mpv-conf installer exited with status $rc; continuing."
     MPV_STATUS="FAILED (exit $rc)"
   fi
-}
-
-is_git_checkout() {
-  local dir="$1"
-  local top
-  [[ -d "$dir" ]] || return 1
-  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || return 1
-  [[ "$(cd -- "$top" && pwd -P)" == "$(cd -- "$dir" && pwd -P)" ]]
 }
 
 clone_dotfiles() {
