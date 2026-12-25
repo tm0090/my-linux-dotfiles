@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# One-shot CachyOS setup:
-#   1. Install native/AUR/Flatpak apps if the cachy-migration kit is available
-#   2. Clone or sync ~/dotfiles from GitHub
-#   3. Back up conflicting configs, stow fish/fastfetch/kitty, copy niri + font
+# One-shot Arch-based setup for the dotfiles repo:
+#   1. Install/confirm dotfile dependencies with pacman
+#   2. Optionally run the official interactive Dux installer
+#   3. Clone or sync ~/dotfiles, back up conflicts, stow selected configs
+#   4. Install the mpv-conf config
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,37 +12,49 @@ if [[ -f "$SCRIPT_DIR/fish/.config/fish/config.fish" ]]; then
 else
   DEFAULT_DOTFILES_DIR="$HOME/dotfiles"
 fi
-if [[ -f "$SCRIPT_DIR/install-packages.sh" ]]; then
-  KIT_DIR="$SCRIPT_DIR"
-elif [[ -f "$HOME/cachy-migration/install-packages.sh" ]]; then
-  KIT_DIR="$HOME/cachy-migration"
-else
-  KIT_DIR=""
-fi
 REPO_URL="${DOTFILES_REPO_URL:-https://github.com/tm0090/my-linux-dotfiles.git}"
 DOTFILES_DIR="${DOTFILES_DIR:-$DEFAULT_DOTFILES_DIR}"
 DRY_RUN=0
-RUN_PACKAGES=1
+RUN_DEPS=1
 RUN_DOTS=1
+RUN_MPV=1
+DUX_MODE="ask"
 BACKUP_DIR=""
-PACKAGE_STATUS="skipped"
+DEPS_STATUS="skipped"
 DOTS_STATUS="skipped"
+MPV_STATUS="skipped"
+DUX_STATUS="skipped"
 
 STOW_PACKAGES=(fish fastfetch kitty)
+ARCH_PACKAGES=(
+  git stow curl unzip fontconfig
+  fish fastfetch kitty
+  mpv yt-dlp ffmpeg scrcpy android-tools libpulse python
+)
+ARCH_COMMANDS=(
+  git stow fish fastfetch kitty fc-cache
+  curl unzip mpv yt-dlp scrcpy adb pactl python3
+)
+MPV_CONF_INSTALL_URL="https://raw.githubusercontent.com/tm0090/mpv-conf/main/install.sh"
+DUX_INSTALL_URL="${DUX_INSTALL_URL:-https://install.duxlabs.dev}"
 
 usage() {
   cat <<'EOF'
 Usage: setup-new-pc.sh [options]
 
-Installs the CachyOS package lists when the cachy-migration kit is available,
-then restores selected dotfiles from
-https://github.com/tm0090/my-linux-dotfiles.git. Without the kit, it skips
-packages and restores dotfiles only.
+One-shot Arch-based setup: installs dotfile dependencies with pacman,
+optionally runs the official interactive Dux installer, restores selected
+dotfiles, and installs mpv-conf.
 
 Options:
   -n, --dry-run           Show what would be done without changing anything
-      --skip-packages     Only restore dotfiles (skip pacman/AUR/Flatpak)
-      --skip-dots         Only install packages
+      --skip-packages     Skip dependency package installation
+      --skip-deps         Alias for --skip-packages
+      --skip-dots         Skip dotfile restore
+      --skip-mpv          Skip mpv-conf installation
+      --dux               Run the official Dux installer without prompting
+      --no-dux, --skip-dux
+                          Skip the Dux installer without prompting
       --repo-url URL      Dotfiles Git remote to clone/fetch
       --dotfiles-dir DIR  Dotfiles checkout path (default: repo root or ~/dotfiles)
   -h, --help              Show this help
@@ -62,11 +75,20 @@ while (($#)); do
     -n|--dry-run)
       DRY_RUN=1
       ;;
-    --skip-packages)
-      RUN_PACKAGES=0
+    --skip-packages|--skip-deps)
+      RUN_DEPS=0
       ;;
     --skip-dots|--skip-dotfiles)
       RUN_DOTS=0
+      ;;
+    --skip-mpv)
+      RUN_MPV=0
+      ;;
+    --dux)
+      DUX_MODE="yes"
+      ;;
+    --no-dux|--skip-dux)
+      DUX_MODE="no"
       ;;
     --repo-url)
       [[ $# -ge 2 ]] || die "--repo-url needs a value"
@@ -97,7 +119,9 @@ while (($#)); do
   shift
 done
 
-((RUN_PACKAGES || RUN_DOTS)) || die "Nothing to do: both packages and dotfiles are skipped."
+if (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )) && [[ "$DUX_MODE" == "no" ]]; then
+  die "Nothing to do: all setup stages are disabled."
+fi
 
 if [[ -z "${HOME:-}" || "$HOME" == "/" ]]; then
   die "HOME is not set to a normal user directory."
@@ -137,35 +161,173 @@ backup_path() {
   info "backed up: $rel"
 }
 
-install_packages() {
-  log "Installing packages"
+is_arch_linux() {
+  local id="" like="" word
+  if [[ -r /etc/os-release ]]; then
+    id="$(. /etc/os-release >/dev/null 2>&1; printf '%s' "${ID:-}")"
+    like="$(. /etc/os-release >/dev/null 2>&1; printf '%s' "${ID_LIKE:-}")"
+  fi
+  for word in $id $like; do
+    case "$word" in
+      arch|archlinux|cachyos|manjaro|endeavouros|garuda|artix)
+        return 0
+        ;;
+    esac
+  done
+  command -v pacman >/dev/null 2>&1
+}
 
-  if [[ -z "$KIT_DIR" ]]; then
+verify_commands() {
+  local cmd missing=()
+  for cmd in "${ARCH_COMMANDS[@]}"; do
+    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+  done
+  if ((${#missing[@]})); then
+    warn "Missing commands after dependency install: ${missing[*]}"
+  else
+    info "All dotfile dependencies are present."
+  fi
+}
+
+install_dependencies() {
+  log "Installing dotfile dependencies"
+
+  if ! is_arch_linux; then
     if ((DRY_RUN)); then
-      info "[dry-run] package kit not found; would restore dotfiles only"
-      PACKAGE_STATUS="dry-run"
+      info "[dry-run] non-Arch system detected; would skip dependency package install"
+      DEPS_STATUS="dry-run"
     else
-      warn "No cachy-migration/install-packages.sh found; skipping packages and restoring dotfiles only."
-      PACKAGE_STATUS="skipped (package kit not found)"
+      warn "Dependency installation currently supports Arch-based distros only; skipping."
+      DEPS_STATUS="skipped (not Arch-based)"
     fi
     return 0
   fi
 
-  [[ -f "$KIT_DIR/install-packages.sh" ]] || die "Missing $KIT_DIR/install-packages.sh"
+  if ((DRY_RUN)); then
+    info "[dry-run] sudo pacman -Syu --needed --noconfirm ${ARCH_PACKAGES[*]}"
+    DEPS_STATUS="dry-run"
+    return 0
+  fi
+
+  command -v pacman >/dev/null 2>&1 || die "pacman is required to install dependencies."
+  command -v sudo >/dev/null 2>&1 || die "sudo is required to install packages with pacman."
+
+  local pkg missing=()
+  for pkg in "${ARCH_PACKAGES[@]}"; do
+    if ! pacman -Q "$pkg" >/dev/null 2>&1; then
+      missing+=("$pkg")
+    fi
+  done
+
+  if ((${#missing[@]} == 0)); then
+    info "All required dependency packages are already installed."
+    DEPS_STATUS="already installed"
+    verify_commands
+    return 0
+  fi
+
+  info "Missing packages: ${missing[*]}"
+  local rc=0
+  if sudo pacman -Syu --needed --noconfirm "${missing[@]}"; then
+    DEPS_STATUS="installed"
+    verify_commands
+  else
+    rc=$?
+    warn "Package installation exited with status $rc; continuing with the rest of setup."
+    DEPS_STATUS="FAILED (exit $rc)"
+  fi
+}
+
+maybe_install_dux() {
+  log "Dux installer"
+
+  if [[ "$DUX_MODE" == "no" ]]; then
+    info "Skipping Dux."
+    DUX_STATUS="skipped"
+    return 0
+  fi
 
   if ((DRY_RUN)); then
-    info "[dry-run] bash $KIT_DIR/install-packages.sh"
-    PACKAGE_STATUS="dry-run"
+    case "$DUX_MODE" in
+      yes)
+        info "[dry-run] curl -fsSL $DUX_INSTALL_URL | sh"
+        ;;
+      ask)
+        info "[dry-run] would ask whether to run: curl -fsSL $DUX_INSTALL_URL | sh"
+        ;;
+    esac
+    DUX_STATUS="dry-run"
+    return 0
+  fi
+
+  local run_installer=0
+  case "$DUX_MODE" in
+    yes)
+      run_installer=1
+      ;;
+    ask)
+      if [[ -t 0 ]]; then
+        local answer=""
+        info "The official Dux installer is interactive."
+        read -r -p "Install Dux using the official installer? [y/N] " answer || answer=""
+        case "$answer" in
+          y|Y|yes|YES) run_installer=1 ;;
+          *) ;;
+        esac
+      else
+        info "Non-interactive shell; skipping Dux prompt. Use --dux to install it."
+      fi
+      ;;
+  esac
+
+  if ((run_installer == 0)); then
+    info "Skipping Dux."
+    DUX_STATUS="skipped"
+    return 0
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    warn "curl is required to run the Dux installer."
+    DUX_STATUS="skipped (curl missing)"
     return 0
   fi
 
   local rc=0
-  bash "$KIT_DIR/install-packages.sh" || rc=$?
-  if ((rc != 0)); then
-    warn "Package installation exited with status $rc; continuing with dotfiles."
-    PACKAGE_STATUS="FAILED (exit $rc)"
+  if curl -fsSL "$DUX_INSTALL_URL" | sh; then
+    DUX_STATUS="finished"
   else
-    PACKAGE_STATUS="installed"
+    rc=$?
+    warn "Dux installer exited with status $rc; continuing."
+    DUX_STATUS="FAILED (exit $rc)"
+  fi
+}
+
+install_mpv_conf() {
+  log "Installing mpv-conf"
+
+  if ((DRY_RUN)); then
+    info "[dry-run] curl -fsSL $MPV_CONF_INSTALL_URL | sh"
+    MPV_STATUS="dry-run"
+    return 0
+  fi
+
+  local cmd missing=()
+  for cmd in curl unzip mpv; do
+    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+  done
+  if ((${#missing[@]})); then
+    warn "Skipping mpv-conf: missing ${missing[*]}."
+    MPV_STATUS="skipped (missing ${missing[*]})"
+    return 0
+  fi
+
+  local rc=0
+  if curl -fsSL "$MPV_CONF_INSTALL_URL" | sh; then
+    MPV_STATUS="installed"
+  else
+    rc=$?
+    warn "mpv-conf installer exited with status $rc; continuing."
+    MPV_STATUS="FAILED (exit $rc)"
   fi
 }
 
@@ -182,7 +344,7 @@ clone_dotfiles() {
     info "[dry-run] git clone $REPO_URL $DOTFILES_DIR"
     return 0
   fi
-  command -v git >/dev/null 2>&1 || die "git is not installed; install git or run without --skip-packages."
+  command -v git >/dev/null 2>&1 || die "git is not installed; install it and rerun."
   [[ ! -e "$DOTFILES_DIR" || ( -d "$DOTFILES_DIR" && -z "$(ls -A -- "$DOTFILES_DIR")" ) ]] || {
     die "$DOTFILES_DIR exists but is not a Git checkout. Move it aside or pass --dotfiles-dir."
   }
@@ -400,9 +562,9 @@ restore_dotfiles() {
 
   if ! command -v stow >/dev/null 2>&1; then
     if ((DRY_RUN)); then
-      info "[dry-run] stow is missing; package installation provides it"
+      info "[dry-run] stow is missing; dependency install provides it"
     else
-      die "stow is not installed. Run: sudo pacman -S --needed stow"
+      die "stow is not installed. Install it with your package manager and rerun."
     fi
   fi
 
@@ -422,24 +584,32 @@ restore_dotfiles() {
   fi
 }
 
-if ((RUN_PACKAGES)); then
-  install_packages
+if ((RUN_DEPS)); then
+  install_dependencies
 fi
+
+maybe_install_dux
 
 if ((RUN_DOTS)); then
   restore_dotfiles
 fi
 
+if ((RUN_MPV)); then
+  install_mpv_conf
+fi
+
 log "Setup summary"
-info "Packages: $PACKAGE_STATUS"
-info "Dotfiles: $DOTS_STATUS"
-info "Repo:     $DOTFILES_DIR"
-info "Stowed:   ${STOW_PACKAGES[*]}"
-info "Copied:   niri configs, mochiy-pop-one Japanese font"
+info "Dependencies: $DEPS_STATUS"
+info "Dux:          $DUX_STATUS"
+info "Dotfiles:     $DOTS_STATUS"
+info "mpv-conf:     $MPV_STATUS"
+info "Repo:         $DOTFILES_DIR"
+info "Stowed:       ${STOW_PACKAGES[*]}"
+info "Copied:       niri configs, mochiy-pop-one Japanese font"
 if [[ -n "$BACKUP_DIR" ]]; then
-  info "Backup:   $BACKUP_DIR"
+  info "Backup:       $BACKUP_DIR"
 else
-  info "Backup:   none needed"
+  info "Backup:       none needed"
 fi
 
 if ((DRY_RUN)); then
@@ -450,13 +620,12 @@ fi
 cat <<'EOF'
 
 Manual steps still remaining:
-  - Log out/in (or reboot) before relying on shell/services/groups.
+  - Log out/in or reboot after package and shell changes.
+  - Set fish as your default shell if needed: chsh -s /usr/bin/fish
   - Import the Dux profile manually: ~/dotfiles/dux/dux-tam.tar.gz
-  - Follow ~/cachy-migration/system-notes.md for greetd/groups/portals/Waydroid.
-  - Install gaming extras separately from ~/cachy-migration/gaming-manual.md.
   - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
 EOF
 
-if [[ "$PACKAGE_STATUS" == FAILED* ]]; then
+if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
   exit 1
 fi
