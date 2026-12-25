@@ -12,11 +12,11 @@ alias 480='yt-dlp -f "bestvideo[height=480]+bestaudio/best[height=480]" -o "~/Do
 alias yt='yt-dlp -f "bv*+ba/b" -o "~/Downloads/yt-dlp-videos/%(title)s.%(ext)s"'
 alias mp3='yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "~/Downloads/yt-dlp-videos/audio/%(title)s.%(ext)s"'
 alias novideo="scrcpy --no-video --no-control"
-alias study='/home/tamim/Documents/study_shortcut.sh'
+alias study='$HOME/Documents/study_shortcut.sh'
 alias bangla='ibus start'
-alias downloader-ftp='python3 /home/tamim/Documents/Projects/downloaderv3.py'
-alias movieload='python3 /home/tamim/Documents/Projects/H5ai_managerv2_bytm.py'
-alias renamer='python3 /home/tamim/Documents/Projects/smart-renamer.py'
+alias downloader-ftp='python3 $HOME/Documents/Projects/downloaderv3.py'
+alias movieload='python3 $HOME/Documents/Projects/H5ai_managerv2_bytm.py'
+alias renamer='python3 $HOME/Documents/Projects/smart-renamer.py'
 
 # ------------------------------------------------------------------------------------- #
 

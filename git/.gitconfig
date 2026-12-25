@@ -2,7 +2,7 @@
 	name = tamim
 	email = srtamim0965@gmail.com
 [safe]
-	directory = /home/tamim/Documents/Notes/Main
+	directory = ~/Documents/Notes/Main
 [credential "https://github.com"]
 	helper = 
 	helper = !/usr/bin/gh auth git-credential
