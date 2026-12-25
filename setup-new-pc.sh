@@ -6,7 +6,11 @@
 #   4. Install the mpv-conf config
 set -euo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
+  SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+else
+  SCRIPT_DIR=""
+fi
 
 is_git_checkout() {
   local dir="$1"
@@ -19,7 +23,7 @@ is_git_checkout() {
 
 # Use the repo containing this script only when it is a real Git checkout.
 # A downloaded ZIP extraction falls back to ~/dotfiles, which gets cloned below.
-if [[ -f "$SCRIPT_DIR/fish/.config/fish/config.fish" ]] && is_git_checkout "$SCRIPT_DIR"; then
+if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/fish/.config/fish/config.fish" ]] && is_git_checkout "$SCRIPT_DIR"; then
   DEFAULT_DOTFILES_DIR="$SCRIPT_DIR"
 else
   DEFAULT_DOTFILES_DIR="$HOME/dotfiles"
@@ -278,10 +282,14 @@ maybe_install_dux() {
       run_installer=1
       ;;
     ask)
-      if [[ -t 0 ]]; then
+      local input="/dev/stdin"
+      if [[ ! -t 0 ]]; then
+        input="/dev/tty"
+      fi
+      if { true <"$input"; } 2>/dev/null; then
         local answer=""
         info "The official Dux installer is interactive."
-        read -r -p "Install Dux using the official installer? [y/N] " answer || answer=""
+        read -r -p "Install Dux using the official installer? [y/N] " answer <"$input" || answer=""
         case "$answer" in
           y|Y|yes|YES) run_installer=1 ;;
           *) ;;
