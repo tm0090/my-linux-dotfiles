@@ -50,13 +50,15 @@ function rand_rgb
     printf "#%02x%02x%02x" (random 0 255) (random 0 255) (random 0 255)
 end
 
-cd ~
+if status is-interactive
+    cd ~
 
-# 1. Generate ONE random hex color
-set random_hex_color (rand_rgb)
+    # 1. Generate ONE random hex color
+    set random_hex_color (rand_rgb)
 
-# 2. Run fastfetch, applying the single random color to the logo's only color slot ($1)
-fastfetch --logo-color-1 $random_hex_color
+    # 2. Run fastfetch, applying the single random color to the logo's only color slot ($1)
+    fastfetch --logo-color-1 $random_hex_color
+end
 
 # ------------------------------------------------------------------------------------- #
 
