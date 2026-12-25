@@ -511,6 +511,30 @@ sync_dotfiles() {
       info "Removed stale fish_variables link; fish will recreate it as local state."
     fi
   fi
+
+  # Dank/Matugen Kitty theme files are generated per machine. Preserve the
+  # current target as a real local file and remove stale repo links/targets.
+  local theme rel_theme home_theme repo_theme
+  for theme in dank-tabs.conf dank-theme.conf; do
+    rel_theme=".config/kitty/$theme"
+    home_theme="$HOME/$rel_theme"
+    repo_theme="$DOTFILES_DIR/kitty/$rel_theme"
+
+    if [[ -L "$home_theme" ]]; then
+      if [[ "$(readlink -f -- "$home_theme" 2>/dev/null || true)" == "$(readlink -f -- "$repo_theme" 2>/dev/null || true)" ]]; then
+        if ((DRY_RUN)); then
+          info "[dry-run] would preserve $rel_theme as a local file"
+        else
+          cp -L --preserve=mode,timestamps -- "$home_theme" "$home_theme.local"
+          mv -f -- "$home_theme.local" "$home_theme"
+          info "Converted $rel_theme to local generated state"
+        fi
+      fi
+    fi
+
+    # After pulling the change, the repo source will no longer exist. Do not
+    # remove or overwrite the real local copy created above.
+  done
 }
 
 is_repo_link() {
@@ -633,6 +657,10 @@ stow_package() {
   # Clear conflicting files/symlinks; leave correct links and unrelated files alone.
   while IFS= read -r -d '' src; do
     rel="${src#"$pkg_src"/}"
+    # Kitty color/theme files are generated per-machine; do not stow them.
+    if [[ "$pkg" == kitty && "$rel" == dank-*.conf ]]; then
+      continue
+    fi
     dest="$target_root/$rel"
     if is_repo_link "$dest" "$src"; then
       continue

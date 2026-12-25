@@ -1,3 +1,6 @@
 Wallpapers/
 # Generated per-machine fish state; rewritten on every shell startup.
 fish/.config/fish/fish_variables
+# Generated per-machine Kitty themes.
+kitty/.config/kitty/dank-tabs.conf
+kitty/.config/kitty/dank-theme.conf
