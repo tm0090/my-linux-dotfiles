@@ -59,44 +59,6 @@ function fish_greeting
     fastfetch --logo-color-1 $random_hex_color
 end
 
-# Detect the distribution once; CachyOS's Pure prompt already shows durations.
-set -g __dotfiles_os_id ""
-if test -r /etc/os-release
-    set -g __dotfiles_os_id (string match --regex --groups-only '^ID="?([^\"]+)"?$' (cat /etc/os-release))
-end
-
-# Show long command durations in Fish's right prompt outside CachyOS/Pure.
-function fish_right_prompt
-    if test "$__dotfiles_os_id" = cachyos
-        return
-    end
-
-    if functions -q _pure_prompt_command_duration
-        return
-    end
-
-    set -l duration_threshold_ms 5000
-    if not set -q CMD_DURATION; or test "$CMD_DURATION" -lt "$duration_threshold_ms"
-        return
-    end
-
-    set -l total_seconds (math --scale=0 "$CMD_DURATION / 1000")
-    set -l days (math --scale=0 "$total_seconds / 86400")
-    set -l hours (math --scale=0 "$total_seconds / 3600 % 24")
-    set -l minutes (math --scale=0 "$total_seconds / 60 % 60")
-    set -l seconds (math --scale=0 "$total_seconds % 60")
-    set -l duration_parts
-
-    test "$days" -gt 0; and set -a duration_parts "$days"d
-    test "$hours" -gt 0; and set -a duration_parts "$hours"h
-    test "$minutes" -gt 0; and set -a duration_parts "$minutes"m
-    test "$seconds" -gt 0; and set -a duration_parts "$seconds"s
-
-    set_color yellow
-    printf '%s' (string join ' ' $duration_parts)
-    set_color normal
-end
-
 if status is-interactive
     cd ~
 end
