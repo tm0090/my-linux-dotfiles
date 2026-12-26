@@ -118,3 +118,61 @@ bash setup-new-pc.sh --install --skip-packages --skip-mpv
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Credits
+
+This setup builds on the work of these open-source projects. Thanks to their
+maintainers and contributors:
+
+### Desktop and shell
+
+- [Dux Shell / DMS](https://github.com/duxlabs-dev/dux-shell) — desktop shell,
+  DMS CLI, config profiles, and dynamic theming, installed via the
+  [official Dux installer](https://install.duxlabs.dev)
+- [Niri](https://github.com/YaLTeR/niri) — scrollable-tiling Wayland compositor
+- [Kitty](https://github.com/kovidgoyal/kitty) — GPU-based terminal emulator
+- [Quickshell](https://quickshell.org/) — shell framework used by Dux Shell
+- [Matugen](https://github.com/InioX/matugen) — wallpaper-based Material You
+  color generation used by Dux for dynamic themes
+- [KDL](https://kdl.dev/) — configuration language used by Niri
+
+### Terminal, prompt, and dotfile management
+
+- [bash](https://www.gnu.org/software/bash/) — setup scripts and `.bashrc`
+- [fish shell](https://github.com/fish-shell/fish-shell) — interactive shell and
+  configs
+- [Fastfetch](https://github.com/fastfetch-cli/fastfetch) — system information
+  and shell greeting
+- [GNU Stow](https://www.gnu.org/software/stow/) — symlink management for
+  dotfiles
+- [Git](https://git-scm.com/) — dotfiles repository management
+- [GitHub CLI](https://cli.github.com/) — Git credential helper used by the
+  `.gitconfig`
+- [curl](https://curl.se/) — installer downloads
+- [Info-ZIP UnZip](https://infozip.sourceforge.net/UnZip.html) — archive
+  extraction for mpv-conf
+- [Python](https://www.python.org/) — helper scripts for Dux profile archive
+  metadata and settings/session merging
+- [fontconfig](https://gitlab.freedesktop.org/fontconfig/fontconfig) — font
+  cache and font management
+- [Mochiy Pop One](https://github.com/fontdasu/Mochiypop) — bundled Japanese
+  font by The MochiyPop Project Authors, licensed under the SIL Open Font
+  License 1.1 (also available on
+  [Google Fonts](https://fonts.google.com/specimen/Mochiy+Pop+One))
+- [systemd](https://systemd.io/) — manages the DMS user service and session
+
+### Media, Android, and audio
+
+- [mpv](https://mpv.io/) — media player
+- [mpv-conf](https://github.com/tm0090/mpv-conf) — mpv configuration and
+  installer
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) — video and audio downloader
+- [FFmpeg](https://ffmpeg.org/) — media codecs and tools
+- [scrcpy](https://github.com/Genymobile/scrcpy) — Android screen mirroring and
+  control
+- [Android SDK Platform Tools (adb)](https://developer.android.com/tools/releases/platform-tools)
+  — Android device communication
+- [Waydroid](https://github.com/waydroid/waydroid) — Android container used by
+  the fish helper functions
+- [PulseAudio](https://gitlab.freedesktop.org/pulseaudio/pulseaudio) — `pactl`
+  audio control
