@@ -3,8 +3,9 @@
 #   1. Install/confirm dotfile dependencies with pacman
 #   2. Optionally run the official interactive Dux installer
 #   3. Clone or sync ~/dotfiles, back up conflicts, stow selected configs
-#   4. Install the mpv-conf config
-#   5. Revert restored dotfiles from a timestamped backup (or all backups)
+#   4. Import available Dux config profiles from ~/dotfiles/dux/*.tar.gz
+#   5. Install the mpv-conf config
+#   6. Revert restored dotfiles from a timestamped backup (or all backups)
 #      Reverts dotfiles/config only; mpv/mpv-conf is not reverted.
 set -euo pipefail
 
@@ -36,6 +37,7 @@ DRY_RUN=0
 RUN_DEPS=1
 RUN_DOTS=1
 RUN_MPV=1
+RUN_PROFILE=1
 DUX_MODE="ask"
 BACKUP_DIR=""
 MANIFEST=""
@@ -48,6 +50,7 @@ DEPS_STATUS="skipped"
 DOTS_STATUS="skipped"
 MPV_STATUS="skipped"
 DUX_STATUS="skipped"
+PROFILE_STATUS="skipped"
 declare -A PROTECTED_PATHS=()
 
 STOW_PACKAGES=(fish fastfetch kitty)
@@ -68,8 +71,8 @@ usage() {
 Usage: setup-new-pc.sh [options]
 
 With no options, shows an interactive menu:
-  1) Full setup (packages, optional Dux, dotfiles, mpv-conf)
-  2) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  1) Full setup (packages, optional Dux, dotfiles, Dux profile, mpv-conf)
+  2) Restore dotfiles only (no packages, Dux, Dux profile, or mpv-conf)
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
@@ -92,6 +95,8 @@ Setup options:
       --skip-deps         Alias for --skip-packages
       --skip-dots         Skip dotfile restore
       --skip-mpv          Skip mpv-conf installation
+      --skip-profile      Skip Dux profile import
+      --no-profile        Alias for --skip-profile
       --dux               Run the official Dux installer without prompting
       --no-dux, --skip-dux
                           Skip the Dux installer without prompting
@@ -107,6 +112,9 @@ Revert scope:
 Restored dotfiles:
   stow: fish, fastfetch, kitty
   copy: niri configs, mochiy-pop-one Japanese font + font cache refresh
+
+Dux profile import:
+  imports every *.tar.gz in ~/dotfiles/dux (existing profile names are skipped)
 EOF
 }
 
@@ -158,6 +166,10 @@ while (($#)); do
       choose_install_mode
       RUN_MPV=0
       ;;
+    --skip-profile|--no-profile)
+      choose_install_mode
+      RUN_PROFILE=0
+      ;;
     --dux)
       choose_install_mode
       DUX_MODE="yes"
@@ -203,7 +215,7 @@ if [[ -z "$MODE" ]]; then
   MODE="menu"
 fi
 
-if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )) && [[ "$DUX_MODE" == "no" ]]; then
+if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV && !RUN_PROFILE )) && [[ "$DUX_MODE" == "no" ]]; then
   die "Nothing to do: all setup stages are disabled."
 fi
 
@@ -407,6 +419,56 @@ maybe_install_dux() {
   fi
 }
 
+maybe_import_dux_profile() {
+  log "Importing Dux profile"
+
+  if (( !RUN_PROFILE )); then
+    info "Skipping Dux profile import."
+    PROFILE_STATUS="skipped"
+    return 0
+  fi
+
+  local helper="$DOTFILES_DIR/scripts/install-dux-profile.sh"
+  if [[ ! -f "$helper" ]]; then
+    warn "Dux profile installer not found at $helper; skipping."
+    PROFILE_STATUS="skipped (helper missing)"
+    return 0
+  fi
+
+  if [[ -z "$(find "$DOTFILES_DIR/dux" -maxdepth 1 -type f -name '*.tar.gz' -print -quit 2>/dev/null || true)" ]]; then
+    info "No Dux profile archives found in $DOTFILES_DIR/dux; skipping."
+    PROFILE_STATUS="skipped (no archive)"
+    return 0
+  fi
+
+  local rc=0
+  if ((DRY_RUN)); then
+    info "[dry-run] bash $helper --dry-run"
+    if bash "$helper" --dry-run; then
+      PROFILE_STATUS="dry-run"
+    else
+      rc=$?
+      warn "Dux profile dry-run validation exited with status $rc."
+      PROFILE_STATUS="FAILED (exit $rc)"
+    fi
+    return 0
+  fi
+
+  if ! command -v dms >/dev/null 2>&1; then
+    info "DMS is not installed; skipping Dux profile import."
+    PROFILE_STATUS="skipped (dms not found)"
+    return 0
+  fi
+
+  if bash "$helper"; then
+    PROFILE_STATUS="finished"
+  else
+    rc=$?
+    warn "Dux profile import exited with status $rc; continuing."
+    PROFILE_STATUS="FAILED (exit $rc)"
+  fi
+}
+
 install_mpv_conf() {
   log "Installing mpv-conf"
 
@@ -537,6 +599,11 @@ sync_dotfiles() {
   done
 }
 
+is_local_stow_file() {
+  local pkg="$1" rel="$2"
+  [[ "$pkg" == kitty && ( "$rel" == dank-tabs.conf || "$rel" == dank-theme.conf ) ]]
+}
+
 is_repo_link() {
   local dest="$1" src="$2"
   local dest_real src_real
@@ -609,6 +676,9 @@ stow_package() {
     done < <(find "$pkg_src" -mindepth 1 -type d -print0 | sort -z)
     while IFS= read -r -d '' src; do
       rel="${src#"$pkg_src"/}"
+      if is_local_stow_file "$pkg" "$rel"; then
+        continue
+      fi
       dest="$target_root/$rel"
       if is_repo_link "$dest" "$src"; then
         continue
@@ -619,7 +689,11 @@ stow_package() {
         info "[dry-run] would link: $rel_top/$rel"
       fi
     done < <(find "$pkg_src" -type f -print0 | sort -z)
-    info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
+    if [[ "$pkg" == kitty ]]; then
+      info "[dry-run] stow --no-folding --ignore='dank-(tabs|theme)\.conf$' -d $DOTFILES_DIR -t $HOME $pkg"
+    else
+      info "[dry-run] stow --no-folding -d $DOTFILES_DIR -t $HOME $pkg"
+    fi
     return 0
   fi
 
@@ -657,8 +731,7 @@ stow_package() {
   # Clear conflicting files/symlinks; leave correct links and unrelated files alone.
   while IFS= read -r -d '' src; do
     rel="${src#"$pkg_src"/}"
-    # Kitty color/theme files are generated per-machine; do not stow them.
-    if [[ "$pkg" == kitty && "$rel" == dank-*.conf ]]; then
+    if is_local_stow_file "$pkg" "$rel"; then
       continue
     fi
     dest="$target_root/$rel"
@@ -673,7 +746,11 @@ stow_package() {
     fi
   done < <(find "$pkg_src" -type f -print0 | sort -z)
 
-  stow --no-folding -v -d "$DOTFILES_DIR" -t "$HOME" "$pkg"
+  local -a stow_args=(--no-folding -v -d "$DOTFILES_DIR" -t "$HOME")
+  if [[ "$pkg" == kitty ]]; then
+    stow_args+=(--ignore='dank-(tabs|theme)\.conf$')
+  fi
+  stow "${stow_args[@]}" "$pkg"
 }
 
 copy_tree() {
@@ -1045,6 +1122,9 @@ cleanup_leftover_dotfiles() {
     [[ -d "$pkg_src" ]] || continue
     while IFS= read -r -d '' src; do
       rel="${src#"$pkg_src"/}"
+      if is_local_stow_file "$pkg" "$rel"; then
+        continue
+      fi
       cleanup_leftover_repo_file "$src" "$rel_top/$rel"
     done < <(find "$pkg_src" -type f -print0 | sort -z)
   done
@@ -1124,6 +1204,8 @@ run_install() {
     restore_dotfiles
   fi
 
+  maybe_import_dux_profile
+
   if ((RUN_MPV)); then
     install_mpv_conf
   fi
@@ -1132,6 +1214,7 @@ run_install() {
   info "Dependencies: $DEPS_STATUS"
   info "Dux:          $DUX_STATUS"
   info "Dotfiles:     $DOTS_STATUS"
+  info "Dux profile:  $PROFILE_STATUS"
   info "mpv-conf:     $MPV_STATUS"
   info "Repo:         $DOTFILES_DIR"
   if ((RUN_DOTS)); then
@@ -1154,11 +1237,12 @@ run_install() {
 Manual steps still remaining:
   - Log out/in or reboot after package and shell changes.
   - Set fish as your default shell if needed: chsh -s /usr/bin/fish
-  - Import the Dux profile manually: ~/dotfiles/dux/dux-tam.tar.gz
+  - Switch to the Dux profile in Settings → Appearance → Profiles
+    (or import ~/dotfiles/dux/*.tar.gz manually if the import was skipped).
   - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
 EOF
 
-  if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
+  if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$PROFILE_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
     return 1
   fi
   return 0
@@ -1243,8 +1327,8 @@ interactive_menu() {
     fi
     cat <<'EOF'
 
-  1) Full setup (packages + Dux prompt + dotfiles + mpv-conf)
-  2) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  1) Full setup (packages + Dux prompt + dotfiles + Dux profile + mpv-conf)
+  2) Restore dotfiles only (no packages, Dux, Dux profile, or mpv-conf)
   3) Install dependencies only (no Dux or config changes)
   4) Revert latest dotfiles backup
   5) Revert a specific dotfiles backup
@@ -1261,13 +1345,14 @@ EOF
       1)
         printf '\n'
         info "Full setup:"
-        info "Dependencies, optional Dux installer, dotfiles, mpv-conf"
+        info "Dependencies, optional Dux installer, dotfiles, Dux profile, mpv-conf"
         printf '\n'
         if confirm_action; then
           MODE="install"
           RUN_DEPS=1
           RUN_DOTS=1
           RUN_MPV=1
+          RUN_PROFILE=1
           DUX_MODE="ask"
           run_install || exit 1
         else
@@ -1285,6 +1370,7 @@ EOF
           RUN_DEPS=0
           RUN_DOTS=1
           RUN_MPV=0
+          RUN_PROFILE=0
           DUX_MODE="no"
           run_install || exit 1
         else
@@ -1302,6 +1388,7 @@ EOF
           RUN_DEPS=1
           RUN_DOTS=0
           RUN_MPV=0
+          RUN_PROFILE=0
           DUX_MODE="no"
           run_install || exit 1
         else

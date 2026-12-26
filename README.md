@@ -6,6 +6,30 @@ curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads
 
 Revert options and menu choices 4–6 only touch dotfiles/config. They do **not**
 revert mpv/mpv-conf; delete `~/.config/mpv` manually if you want to reset mpv.
+
+## Dux profile import
+
+Full setup imports any `.tar.gz` Dux/DMS config profile archives found in `dux/`
+after restoring dotfiles, using `scripts/install-dux-profile.sh`. The profile
+name is read from each archive's `profile.json`, so neither the archive filename
+nor the profile name is hardcoded.
+
+Already-imported profile names are skipped to avoid duplicates. Imported
+profiles are not activated automatically—switch to the profile in
+**Settings → Appearance → Profiles**. Use `--skip-profile` (or `--no-profile`)
+to disable this stage.
+
+Run the helper directly with:
+
+```bash
+./scripts/install-dux-profile.sh
+./scripts/install-dux-profile.sh --dry-run
+./scripts/install-dux-profile.sh --force
+```
+
+`--force` imports even when a profile with the same name already exists.
+Explicit archive paths can also be passed as arguments.
+
 ## Manual dependency installation
 
 ### Arch Linux / CachyOS
