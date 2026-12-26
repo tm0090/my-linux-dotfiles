@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EXPERIMENTAL / BETA: use at your own risk.
 # Arch-based setup and revert tool for the dotfiles repo:
 #   1. Install/confirm dotfile dependencies with pacman
 #   2. Optionally run the official interactive Dux installer

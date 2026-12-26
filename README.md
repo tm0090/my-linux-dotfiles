@@ -1,3 +1,10 @@
+# Experimental / Beta
+
+> [!WARNING]
+> This dotfiles repository and its setup script are **experimental (beta)**
+> software. They are provided as-is, may contain bugs, and may change without
+> notice. Review the script before running it and use at your own risk.
+
 Run the one-shot setup script:
 
 ```bash
