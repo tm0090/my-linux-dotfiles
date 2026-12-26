@@ -7,17 +7,20 @@ usage() {
 Usage: setup-new-pc.sh [options]
 
 With no options, shows an interactive menu:
-  1) Full setup (packages, optional Dux, dotfiles, Dux profile, mpv-conf)
-  2) Restore dotfiles only (no packages, Dux, Dux profile, or mpv-conf)
-  3) Install dependencies only (no Dux or config changes)
-  4) Revert latest dotfiles backup
-  5) Revert a specific dotfiles backup
-  6) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
-  7) Exit
+  1) Full setup (packages, dotfiles, mpv-conf)
+  2) Dux + Niri setup (Dux/Niri, Dux profile, Niri config)
+  3) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  4) Install dependencies only (no dotfiles or mpv-conf changes)
+  5) Revert latest dotfiles backup
+  6) Revert a specific dotfiles backup
+  7) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
+  8) Exit
 
 Setup options:
   --menu                  Show the interactive menu
   --install               Run the full setup without the menu
+  --dux, --dux-setup      Install Dux + Niri, then import Dux profile and
+                          copy the Niri config
   --revert [BACKUP_DIR]   Revert dotfiles from BACKUP_DIR (default: latest),
                           removing paths added by that restore and restoring
                           replaced ones. Does not uninstall packages, Dux,
@@ -29,19 +32,16 @@ Setup options:
   -n, --dry-run           Show what would be done without changing anything
       --skip-packages     Skip dependency package installation
       --skip-deps         Alias for --skip-packages
-      --skip-dots         Skip dotfile restore
-      --skip-mpv          Skip mpv-conf installation
-      --skip-profile      Skip Dux profile import
+      --skip-dots         Skip dotfile restore (full setup)
+      --skip-mpv          Skip mpv-conf installation (full setup)
+      --skip-profile      Skip Dux profile import (Dux + Niri setup)
       --no-profile        Alias for --skip-profile
-      --dux               Run the official Dux installer without prompting
-      --no-dux, --skip-dux
-                          Skip the Dux installer without prompting
       --repo-url URL      Dotfiles Git remote to clone/fetch
       --dotfiles-dir DIR  Dotfiles checkout path (default: repo root or ~/dotfiles)
   -h, --help              Show this help
 
 Revert scope:
-  --revert, --revert-all, and menu options 4-6 only touch dotfiles/config.
+  --revert, --revert-all, and menu options 5-7 only touch dotfiles/config.
   mpv/mpv-conf is NOT reverted, including ~/.config/mpv and ~/mpv-backup-*.
   To reset mpv, delete ~/.config/mpv manually (or use mpv-conf's installer).
 
@@ -51,8 +51,10 @@ Restored dotfiles (only for installed dependencies):
         mochiy-pop-one Japanese font + font cache (requires fc-cache/fontconfig)
   The dotfiles repo is still synced so Dux profiles and later reruns work.
 
-Dux profile import:
-  imports every *.tar.gz in ~/dotfiles/dux (existing profile names are skipped)
+Dux + Niri setup:
+  Runs the official Dux installer headless for Niri + Kitty, then imports every
+  *.tar.gz in ~/dotfiles/dux (existing profile names are skipped) and copies
+  the repo's Niri config into ~/.config/niri.
 EOF
 }
 
@@ -135,33 +137,32 @@ interactive_menu() {
     fi
     cat <<'EOF'
 
-  1) Full setup (packages + Dux prompt + dotfiles + Dux profile + mpv-conf)
-  2) Restore dotfiles only (no packages, Dux, Dux profile, or mpv-conf)
-  3) Install dependencies only (no Dux or config changes)
-  4) Revert latest dotfiles backup
-  5) Revert a specific dotfiles backup
-  6) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
-  7) Exit
+  1) Full setup (packages + dotfiles + mpv-conf)
+  2) Dux + Niri setup (Dux/Niri + Dux profile + Niri config)
+  3) Restore dotfiles only (no packages, Dux, or mpv-conf)
+  4) Install dependencies only (no dotfiles or mpv-conf changes)
+  5) Revert latest dotfiles backup
+  6) Revert a specific dotfiles backup
+  7) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
+  8) Exit
 
-  Revert options 4-6 only touch dotfiles/config; mpv/mpv-conf is not reverted.
+  Revert options 5-7 only touch dotfiles/config; mpv/mpv-conf is not reverted.
   To reset mpv, delete ~/.config/mpv manually.
 
 EOF
-    printf '  Select [1-7]: '
+    printf '  Select [1-8]: '
     read_answer
     case "$REPLY" in
       1)
         printf '\n'
         info "Full setup:"
-        info "Dependencies, optional Dux installer, dotfiles, Dux profile, mpv-conf"
+        info "Dependencies, dotfiles, mpv-conf (Dux + Niri is a separate option)"
         printf '\n'
         if confirm_action; then
           MODE="install"
           RUN_DEPS=1
           RUN_DOTS=1
           RUN_MPV=1
-          RUN_PROFILE=1
-          DUX_MODE="ask"
           run_install || exit 1
         else
           info "Cancelled."
@@ -169,6 +170,21 @@ EOF
         exit 0
         ;;
       2)
+        printf '\n'
+        info "Dux + Niri setup:"
+        info "Install Dux/Niri, import Dux profile, copy Niri config"
+        printf '\n'
+        if confirm_action; then
+          MODE="dux"
+          RUN_DEPS=1
+          RUN_PROFILE=1
+          run_dux_setup || exit 1
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      3)
         printf '\n'
         info "Restore dotfiles only:"
         info "Stow/copy configs for installed apps; sync repo for Dux profiles"
@@ -178,26 +194,6 @@ EOF
           RUN_DEPS=0
           RUN_DOTS=1
           RUN_MPV=0
-          RUN_PROFILE=0
-          DUX_MODE="no"
-          run_install || exit 1
-        else
-          info "Cancelled."
-        fi
-        exit 0
-        ;;
-      3)
-        printf '\n'
-        info "Install dependencies only:"
-        info "pacman packages; no Dux, dotfiles, or mpv-conf changes"
-        printf '\n'
-        if confirm_action; then
-          MODE="install"
-          RUN_DEPS=1
-          RUN_DOTS=0
-          RUN_MPV=0
-          RUN_PROFILE=0
-          DUX_MODE="no"
           run_install || exit 1
         else
           info "Cancelled."
@@ -205,6 +201,22 @@ EOF
         exit 0
         ;;
       4)
+        printf '\n'
+        info "Install dependencies only:"
+        info "pacman packages; no dotfiles or mpv-conf changes"
+        printf '\n'
+        if confirm_action; then
+          MODE="install"
+          RUN_DEPS=1
+          RUN_DOTS=0
+          RUN_MPV=0
+          run_install || exit 1
+        else
+          info "Cancelled."
+        fi
+        exit 0
+        ;;
+      5)
         latest_backup
         if [[ -z "$LATEST_BACKUP" ]]; then
           warn "No dotfiles backup directory found (~/dotfiles-backup-*)."
@@ -224,12 +236,12 @@ EOF
         fi
         exit 0
         ;;
-      5)
+      6)
         if revert_specific_from_menu; then
           exit 0
         fi
         ;;
-      6)
+      7)
         printf '\n'
         info "Revert all dotfiles backups:"
         info "Applies backups newest-to-oldest and removes leftover repo links/copies."
@@ -244,12 +256,12 @@ EOF
         fi
         exit 0
         ;;
-      7)
+      8)
         printf '\n  Bye.\n'
         exit 0
         ;;
       *)
-        info "Invalid choice. Enter 1-7."
+        info "Invalid choice. Enter 1-8."
         ;;
     esac
   done

@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 # EXPERIMENTAL / BETA: use at your own risk.
 # Arch-based setup and revert tool for the dotfiles repo:
-#   1. Install/confirm dotfile dependencies with pacman
-#   2. Optionally run the official interactive Dux installer
-#   3. Clone or sync ~/dotfiles, then restore configs only for installed apps
-#   4. Import available Dux config profiles from ~/dotfiles/dux/*.tar.gz
-#   5. Install the mpv-conf config
-#   6. Revert restored dotfiles from a timestamped backup (or all backups)
+#   1. Full setup: install dotfile dependencies, restore dotfiles, mpv-conf
+#   2. Dux + Niri setup: install Dux/Niri, import Dux profiles, copy Niri config
+#   3. Revert restored dotfiles from a timestamped backup (or all backups)
 #      Reverts dotfiles/config only; mpv/mpv-conf is not reverted.
 set -euo pipefail
 
@@ -56,7 +53,6 @@ RUN_DEPS=1
 RUN_DOTS=1
 RUN_MPV=1
 RUN_PROFILE=1
-DUX_MODE="ask"
 BACKUP_DIR=""
 MANIFEST=""
 MODE=""
@@ -69,6 +65,7 @@ DOTS_STATUS="skipped"
 MPV_STATUS="skipped"
 DUX_STATUS="skipped"
 PROFILE_STATUS="skipped"
+NIRI_STATUS="skipped"
 declare -A PROTECTED_PATHS=()
 declare -a DOTS_STOWED=()
 declare -a DOTS_COPIED=()
@@ -94,6 +91,9 @@ while (($#)); do
       ;;
     --install)
       MODE="install"
+      ;;
+    --dux|--dux-setup|--install-dux)
+      MODE="dux"
       ;;
     --revert|revert)
       MODE="revert"
@@ -130,13 +130,9 @@ while (($#)); do
       choose_install_mode
       RUN_PROFILE=0
       ;;
-    --dux)
-      choose_install_mode
-      DUX_MODE="yes"
-      ;;
     --no-dux|--skip-dux)
       choose_install_mode
-      DUX_MODE="no"
+      info "Dux is installed separately now; ignoring $1."
       ;;
     --repo-url)
       [[ $# -ge 2 ]] || die "--repo-url needs a value"
@@ -175,7 +171,7 @@ if [[ -z "$MODE" ]]; then
   MODE="menu"
 fi
 
-if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV && !RUN_PROFILE )) && [[ "$DUX_MODE" == "no" ]]; then
+if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )); then
   die "Nothing to do: all setup stages are disabled."
 fi
 
@@ -199,5 +195,8 @@ case "$MODE" in
     ;;
   install)
     run_install
+    ;;
+  dux)
+    run_dux_setup
     ;;
 esac

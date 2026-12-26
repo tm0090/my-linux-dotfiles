@@ -11,7 +11,21 @@ Run the one-shot setup script:
 curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/setup-new-pc.sh | bash
 ```
 
-Revert options and menu choices 4–6 only touch dotfiles/config. They do **not**
+The interactive menu has separate options:
+
+1. **Full setup** — installs dependencies, restores dotfiles, and installs
+   mpv-conf.
+2. **Dux + Niri setup** — runs the official Dux installer headless for Niri +
+   Kitty, imports Dux profiles, and copies the repo's Niri config.
+3. Restore dotfiles only.
+4. Install dependencies only.
+5–7. Revert dotfiles backups.
+8. Exit.
+
+Dux/Niri is intentionally **not** part of full setup. Run full setup first, then
+Dux + Niri setup (or `--install` followed by `--dux-setup`).
+
+Revert options and menu choices 5–7 only touch dotfiles/config. They do **not**
 revert mpv/mpv-conf; delete `~/.config/mpv` manually if you want to reset mpv.
 
 ## Dependency-aware dotfile restore
@@ -33,17 +47,27 @@ The setup script's functions live in `scripts/lib/*.sh`. A local checkout loads
 them from disk; when the script is piped via `curl | bash`, it downloads the
 same modules from this repository into a temporary directory.
 
-## Dux profile import
+## Dux + Niri setup and Dux profile import
 
-Full setup imports any `.tar.gz` Dux/DMS config profile archives found in `dux/`
-after restoring dotfiles, using `scripts/install-dux-profile.sh`. The profile
+Use menu option 2 or run:
+
+```bash
+./setup-new-pc.sh --dux-setup
+```
+
+This runs the official Dux installer headless with
+`--compositor niri --term kitty -y`. After Dux/Niri finishes installing, it
+imports any `.tar.gz` Dux/DMS config profile archives found in `dux/` using
+`scripts/install-dux-profile.sh`, then copies the repo's Niri config into
+`~/.config/niri` (backing up Dux's defaults first when needed). The profile
 name is read from each archive's `profile.json`, so neither the archive filename
 nor the profile name is hardcoded.
 
 Already-imported profile names are skipped to avoid duplicates. Imported
 profiles are not activated automatically—switch to the profile in
 **Settings → Appearance → Profiles**. Use `--skip-profile` (or `--no-profile`)
-to disable this stage.
+to skip importing the profile. If Dux installation fails, profile import and
+Niri config copying are skipped and the command exits non-zero.
 
 Run the helper directly with:
 
@@ -79,5 +103,5 @@ The setup script's interactive package stage is designed for Arch-based systems.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/setup-new-pc.sh -o setup-new-pc.sh
-bash setup-new-pc.sh --install --skip-packages --skip-mpv --no-dux
+bash setup-new-pc.sh --install --skip-packages --skip-mpv
 ```

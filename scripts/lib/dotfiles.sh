@@ -369,6 +369,33 @@ set_dotfiles_status() {
   fi
 }
 
+restore_niri_config() {
+  log "Installing Niri config"
+
+  if ((DRY_RUN)); then
+    info "[dry-run] would copy: $DOTFILES_DIR/niri/.config/niri -> $HOME/.config/niri"
+    NIRI_STATUS="dry-run"
+    return 0
+  fi
+
+  local -a missing=()
+  command -v niri >/dev/null 2>&1 || missing+=(niri)
+  command -v dms >/dev/null 2>&1 || missing+=(dms)
+  if ((${#missing[@]})); then
+    warn "Cannot install Niri config: missing ${missing[*]}."
+    NIRI_STATUS="FAILED (missing ${missing[*]})"
+    return 1
+  fi
+
+  if copy_tree "$DOTFILES_DIR/niri/.config/niri" "$HOME/.config/niri" "niri configs"; then
+    DOTS_COPIED+=("niri configs")
+    NIRI_STATUS="installed"
+  else
+    NIRI_STATUS="FAILED (copy failed)"
+    return 1
+  fi
+}
+
 restore_dotfiles() {
   local pkg
   local -a stow_pkgs=() copied=() skipped=() missing_niri=()

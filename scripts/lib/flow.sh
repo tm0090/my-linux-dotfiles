@@ -7,13 +7,9 @@ run_install() {
     install_dependencies
   fi
 
-  maybe_install_dux
-
   if ((RUN_DOTS)); then
     restore_dotfiles
   fi
-
-  maybe_import_dux_profile
 
   if ((RUN_MPV)); then
     install_mpv_conf
@@ -21,9 +17,7 @@ run_install() {
 
   log "Setup summary"
   info "Dependencies: $DEPS_STATUS"
-  info "Dux:          $DUX_STATUS"
   info "Dotfiles:     $DOTS_STATUS"
-  info "Dux profile:  $PROFILE_STATUS"
   info "mpv-conf:     $MPV_STATUS"
   info "Repo:         $DOTFILES_DIR"
   if ((RUN_DOTS)); then
@@ -57,12 +51,59 @@ run_install() {
 Manual steps still remaining:
   - Log out/in or reboot after package and shell changes.
   - Set fish as your default shell if needed: chsh -s /usr/bin/fish
-  - Switch to the Dux profile in Settings → Appearance → Profiles
-    (or import ~/dotfiles/dux/*.tar.gz manually if the import was skipped).
+  - Install Dux + Niri separately with menu option 2 (or --dux-setup)
+    if you have not already done so.
   - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
 EOF
 
-  if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$PROFILE_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
+  if [[ "$DEPS_STATUS" == FAILED* || "$DOTS_STATUS" == FAILED* || "$MPV_STATUS" == FAILED* ]]; then
+    return 1
+  fi
+  return 0
+}
+
+run_dux_setup() {
+  if ((RUN_DEPS)); then
+    install_dependencies
+  fi
+
+  sync_dotfiles
+
+  install_dux_niri || true
+
+  if [[ "$DUX_STATUS" != FAILED* ]]; then
+    maybe_import_dux_profile
+    restore_niri_config || true
+  else
+    info "Skipping Dux profile import and Niri config because Dux installation failed."
+  fi
+
+  log "Dux + Niri setup summary"
+  info "Dependencies: $DEPS_STATUS"
+  info "Dux + Niri:   $DUX_STATUS"
+  info "Dux profile:  $PROFILE_STATUS"
+  info "Niri config:  $NIRI_STATUS"
+  info "Repo:         $DOTFILES_DIR"
+  if [[ -n "$BACKUP_DIR" ]]; then
+    info "Backup:       $BACKUP_DIR"
+  else
+    info "Backup:       none needed"
+  fi
+
+  if ((DRY_RUN)); then
+    info "Dry run only; nothing was changed."
+    return 0
+  fi
+
+  cat <<'EOF'
+
+Manual steps still remaining:
+  - Log out/in or reboot after installing Dux and Niri.
+  - Switch to the Dux profile in Settings → Appearance → Profiles.
+  - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
+EOF
+
+  if [[ "$DEPS_STATUS" == FAILED* || "$DUX_STATUS" == FAILED* || "$PROFILE_STATUS" == FAILED* || "$NIRI_STATUS" == FAILED* ]]; then
     return 1
   fi
   return 0
