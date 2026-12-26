@@ -6,7 +6,7 @@ install_dux_niri() {
   log "Installing Dux + Niri"
 
   if ((DRY_RUN)); then
-    info "[dry-run] curl -fsSL $DUX_INSTALL_URL | sh -s -- --compositor niri --term kitty -y"
+    info "[dry-run] curl -fsSL $DUX_INSTALL_URL | sh -s -- --compositor niri --term kitty --dux-greeter --dux-search -y"
     DUX_STATUS="dry-run"
     return 0
   fi
@@ -28,14 +28,40 @@ install_dux_niri() {
     fi
   fi
 
-  info "Installing compositor: niri, terminal: kitty"
+  info "Installing Dux with Niri, Kitty, Dux Greeter, and Dux Search"
   local rc=0
-  if curl -fsSL "$DUX_INSTALL_URL" | sh -s -- --compositor niri --term kitty -y; then
+  if curl -fsSL "$DUX_INSTALL_URL" | sh -s -- --compositor niri --term kitty --dux-greeter --dux-search -y; then
     DUX_STATUS="installed"
   else
     rc=$?
     warn "Dux installer exited with status $rc."
     DUX_STATUS="FAILED (exit $rc)"
+  fi
+}
+
+sync_dux_greeter() {
+  log "Syncing Dux profile to Greeter"
+
+  if ((DRY_RUN)); then
+    info "[dry-run] dms-greeter sync --yes"
+    GREETER_STATUS="dry-run"
+    return 0
+  fi
+
+  if ! command -v dms-greeter >/dev/null 2>&1; then
+    warn "Dux Greeter is not installed; cannot sync the Dux profile to the login screen."
+    GREETER_STATUS="FAILED (dms-greeter missing)"
+    return 1
+  fi
+
+  local rc=0
+  if dms-greeter sync --yes; then
+    GREETER_STATUS="synced"
+  else
+    rc=$?
+    warn "Dux Greeter sync exited with status $rc."
+    GREETER_STATUS="FAILED (sync exit $rc)"
+    return 1
   fi
 }
 

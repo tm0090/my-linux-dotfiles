@@ -6,10 +6,10 @@ usage() {
   printf 'Usage: setup-new-pc.sh v%s [options]\n\n' "${SETUP_VERSION:-unknown}"
   cat <<'EOF'
 With no options, shows an interactive menu:
-  1) Full setup (packages, dotfiles, mpv-conf)
-  2) Dux + Niri setup (Dux/Niri, Dux profile + activation, Niri config)
+  1) Full setup (packages, dotfiles, mpv-conf, Dux/Niri, profile, Greeter, Search)
+  2) Dux + Niri setup only (for installing/rerunning Dux later)
   3) Restore dotfiles only (no packages, Dux, or mpv-conf)
-  4) Install dependencies only (no dotfiles or mpv-conf changes)
+  4) Install dependencies only (no dotfiles, Dux, or mpv-conf changes)
   5) Revert latest dotfiles backup
   6) Revert a specific dotfiles backup
   7) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
@@ -18,8 +18,9 @@ With no options, shows an interactive menu:
 Setup options:
   --menu                  Show the interactive menu
   --install               Run the full setup without the menu
-  --dux, --dux-setup      Install Dux + Niri, then import/activate the Dux
-                          profile and copy the Niri config
+  --dux, --dux-setup      Run only the Dux + Niri stage (with Dux Greeter and
+                          Dux Search), then activate the profile and copy Niri
+  --skip-dux, --no-dux    Skip the Dux + Niri stage during full setup
   --revert [BACKUP_DIR]   Revert dotfiles from BACKUP_DIR (default: latest),
                           removing paths added by that restore and restoring
                           replaced ones. Does not uninstall packages, Dux,
@@ -33,7 +34,7 @@ Setup options:
       --skip-deps         Alias for --skip-packages
       --skip-dots         Skip dotfile restore (full setup)
       --skip-mpv          Skip mpv-conf installation (full setup)
-      --skip-profile      Skip Dux profile import (Dux + Niri setup)
+      --skip-profile      Skip Dux profile import (full or Dux-only setup)
       --no-profile        Alias for --skip-profile
       --repo-url URL      Dotfiles Git remote to clone/fetch
       --dotfiles-dir DIR  Dotfiles checkout path (default: repo root or ~/dotfiles)
@@ -51,12 +52,15 @@ Restored dotfiles (only for installed dependencies):
         mochiy-pop-one Japanese font + font cache (requires fc-cache/fontconfig)
   The dotfiles repo is still synced so Dux profiles and later reruns work.
 
-Dux + Niri setup:
-  Runs the official Dux installer headless for Niri + Kitty, then imports and
+Full setup includes Dux + Niri:
+  Runs the official Dux installer headless for Niri + Kitty, and requests
+  Dux Greeter (which configures greetd) and Dux Search. It then imports and
   activates every *.tar.gz in ~/dotfiles/dux (existing profile names are
   skipped) and copies the repo's Niri config into ~/.config/niri.
   Activation uses the running DMS shell when available; otherwise it writes
-  the profile into DMS settings/session for the next login.
+  the profile into DMS settings/session for the next login, then syncs that
+  profile to Dux Greeter. Use --skip-dux to omit this stage. Menu option 2 runs
+  this stage by itself for later reruns.
 EOF
 }
 
@@ -139,10 +143,10 @@ interactive_menu() {
     fi
     cat <<'EOF'
 
-  1) Full setup (packages + dotfiles + mpv-conf)
-  2) Dux + Niri setup (Dux/Niri + Dux profile + activation + Niri config)
+  1) Full setup (packages + dotfiles + mpv-conf + Dux/Niri + Greeter + Search)
+  2) Dux + Niri setup only (Dux + profile + Niri config + Greeter + Search)
   3) Restore dotfiles only (no packages, Dux, or mpv-conf)
-  4) Install dependencies only (no dotfiles or mpv-conf changes)
+  4) Install dependencies only (no dotfiles, Dux, or mpv-conf changes)
   5) Revert latest dotfiles backup
   6) Revert a specific dotfiles backup
   7) Revert all dotfiles backups (reset dotfiles; mpv is NOT reverted)
@@ -158,13 +162,16 @@ EOF
       1)
         printf '\n'
         info "Full setup:"
-        info "Dependencies, dotfiles, mpv-conf (Dux + Niri is a separate option)"
+        info "Dependencies, dotfiles, mpv-conf, Dux + Niri, Dux profile, Greeter/greetd, and Dux Search"
+        info "Dux Greeter configures the system login screen through greetd."
         printf '\n'
         if confirm_action; then
           MODE="install"
           RUN_DEPS=1
           RUN_DOTS=1
           RUN_MPV=1
+          RUN_DUX=1
+          RUN_PROFILE=1
           run_install || exit 1
         else
           info "Cancelled."
@@ -173,12 +180,13 @@ EOF
         ;;
       2)
         printf '\n'
-        info "Dux + Niri setup:"
-        info "Install Dux/Niri, import/activate Dux profile, copy Niri config"
+        info "Dux + Niri setup only:"
+        info "Install Dux/Niri, Dux Greeter/greetd, and Dux Search; activate profile and copy Niri config"
         printf '\n'
         if confirm_action; then
           MODE="dux"
           RUN_DEPS=1
+          RUN_DUX=1
           RUN_PROFILE=1
           run_dux_setup || exit 1
         else
@@ -196,6 +204,7 @@ EOF
           RUN_DEPS=0
           RUN_DOTS=1
           RUN_MPV=0
+          RUN_DUX=0
           run_install || exit 1
         else
           info "Cancelled."
@@ -205,13 +214,14 @@ EOF
       4)
         printf '\n'
         info "Install dependencies only:"
-        info "pacman packages; no dotfiles or mpv-conf changes"
+        info "pacman packages only; no dotfiles, Dux, or mpv-conf changes"
         printf '\n'
         if confirm_action; then
           MODE="install"
           RUN_DEPS=1
           RUN_DOTS=0
           RUN_MPV=0
+          RUN_DUX=0
           run_install || exit 1
         else
           info "Cancelled."

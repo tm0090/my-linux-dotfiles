@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # EXPERIMENTAL / BETA: use at your own risk.
-# Arch-based setup and revert tool for the dotfiles repo:
-#   1. Full setup: install dotfile dependencies, restore dotfiles, mpv-conf
-#   2. Dux + Niri setup: install Dux/Niri, import Dux profiles, copy Niri config
+# Setup and revert tool for the dotfiles repo:
+#   1. Full setup: dependencies, dotfiles, mpv-conf, Dux/Niri, profile,
+#      Greeter, and Search
+#   2. Dux + Niri only: install Dux components, activate profile, and copy Niri config
 #   3. Revert restored dotfiles from a timestamped backup (or all backups)
 #      Reverts dotfiles/config only; mpv/mpv-conf is not reverted.
 set -euo pipefail
@@ -10,7 +11,7 @@ set -euo pipefail
 # Bump this version and push the matching vX.Y.Z tag whenever setup or its
 # scripts/lib helpers change. Piped runs download helpers from that tag so a
 # stale raw.githubusercontent.com main cache cannot mix old and new code.
-SETUP_VERSION="0.4.0"
+SETUP_VERSION="0.5.0"
 
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -58,6 +59,7 @@ DRY_RUN=0
 RUN_DEPS=1
 RUN_DOTS=1
 RUN_MPV=1
+RUN_DUX=1
 RUN_PROFILE=1
 BACKUP_DIR=""
 MANIFEST=""
@@ -72,6 +74,7 @@ MPV_STATUS="skipped"
 DUX_STATUS="skipped"
 PROFILE_STATUS="skipped"
 NIRI_STATUS="skipped"
+GREETER_STATUS="skipped"
 declare -A PROTECTED_PATHS=()
 declare -a DOTS_STOWED=()
 declare -a DOTS_COPIED=()
@@ -138,7 +141,7 @@ while (($#)); do
       ;;
     --no-dux|--skip-dux)
       choose_install_mode
-      info "Dux is installed separately now; ignoring $1."
+      RUN_DUX=0
       ;;
     --repo-url)
       [[ $# -ge 2 ]] || die "--repo-url needs a value"
@@ -181,7 +184,7 @@ if [[ -z "$MODE" ]]; then
   MODE="menu"
 fi
 
-if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV )); then
+if [[ "$MODE" == "install" ]] && (( !RUN_DEPS && !RUN_DOTS && !RUN_MPV && !RUN_DUX )); then
   die "Nothing to do: all setup stages are disabled."
 fi
 

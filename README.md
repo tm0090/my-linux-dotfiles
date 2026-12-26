@@ -11,23 +11,26 @@ Run the one-shot setup script:
 curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/setup-new-pc.sh | bash
 ```
 
-The installer prints its version (for example `dotfiles setup v0.4.0`). You can
+The installer prints its version (for example `dotfiles setup v0.5.0`). You can
 also check it with `setup-new-pc.sh --version`.
 
-The interactive menu has separate options:
+The interactive menu has these options:
 
-1. **Full setup** — installs dependencies, restores dotfiles, and installs
-   mpv-conf.
-2. **Dux + Niri setup** — runs the official Dux installer headless for Niri +
-   Kitty, imports and activates the Dux profile, and copies the repo's Niri
-   config.
+1. **Full setup** — installs dependencies, restores dotfiles, installs
+   mpv-conf, then installs Dux + Niri, activates the Dux profile, copies the
+   Niri config, and requests Dux Greeter and Dux Search from the official Dux
+   installer. Dux Greeter configures greetd for the login screen.
+2. **Dux + Niri setup only** — runs the Dux stage by itself for later installs
+   or reruns, including the Dux profile, Niri config, Dux Greeter, and Dux
+   Search.
 3. Restore dotfiles only.
 4. Install dependencies only.
 5–7. Revert dotfiles backups.
 8. Exit.
 
-Dux/Niri is intentionally **not** part of full setup. Run full setup first, then
-Dux + Niri setup (or `--install` followed by `--dux-setup`).
+Use `--skip-dux` with `--install` to skip the Dux/Niri/Greeter/Search stage. The
+full setup includes Dux by default; menu option 2 (or `--dux-setup`) remains
+available to install or rerun only that stage.
 
 Revert options and menu choices 5–7 only touch dotfiles/config. They do **not**
 revert mpv/mpv-conf; delete `~/.config/mpv` manually if you want to reset mpv.
@@ -53,18 +56,29 @@ same modules from this repository into a temporary directory.
 
 ## Dux + Niri setup and Dux profile import
 
-Use menu option 2 or run:
+The full setup (menu option 1 or `./setup-new-pc.sh --install`) includes this
+stage automatically. To run only Dux/Niri later or rerun it, use menu option 2
+or:
 
 ```bash
 ./setup-new-pc.sh --dux-setup
 ```
 
-This runs the official Dux installer headless with
-`--compositor niri --term kitty -y`. After Dux/Niri finishes installing, it
-imports and activates any `.tar.gz` Dux/DMS config profile archives found in
-`dux/` using `scripts/install-dux-profile.sh`, then copies the repo's Niri
-config into `~/.config/niri` (backing up Dux's defaults first when needed). The
-profile name is read from each archive's `profile.json`, so neither the archive
+The official Dux installer runs headless with
+`--compositor niri --term kitty --dux-greeter --dux-search -y`. This installs
+Dux Shell with Niri and Kitty, requests the optional Dux Greeter and Dux Search
+components, and configures Dux Greeter with greetd for Niri. Dux Greeter
+changes the system login-screen setup; review the installer output, and if it
+reports a greeter setup warning, run `dms-greeter install` before rebooting.
+Dux Search's user indexing service is set up by the official installer where
+supported. Other optional Dux components (calendar and files) are not enabled.
+
+After Dux/Niri finishes installing, setup imports and activates any `.tar.gz`
+Dux/DMS profile archives found in `dux/` using
+`scripts/install-dux-profile.sh`, syncs the selected profile to the login
+screen with `dms-greeter sync --yes`, then copies the repo's Niri config into
+`~/.config/niri` (backing up Dux's defaults first when needed). The profile
+name is read from each archive's `profile.json`, so neither the archive
 filename nor the profile name is hardcoded.
 
 Already-imported profile names are skipped to avoid duplicates, then the
@@ -73,9 +87,11 @@ activation uses `dms ipc call config-profile apply`; otherwise the helper writes
 the profile into DMS's `settings.json`/`session.json` (stopping and restarting
 `dms.service` if it was running) so it is active on the next login. The active
 profile drives DMS's generated files under `~/.config/niri/dms/` on startup.
-Use `--skip-profile` (or `--no-profile`) to skip profiles. If Dux installation
-fails, profile import/activation and Niri config copying are skipped and the
-command exits non-zero.
+Use `--skip-profile` (or `--no-profile`) to skip profiles. Use `--skip-dux`
+with full setup if you do not want to install Dux, Greeter, and Search. If Dux
+installation fails, profile import/activation, Greeter sync, and Niri config
+copying are skipped and the command exits non-zero. A Greeter sync failure is
+reported in the setup summary and also returns a non-zero status.
 
 Run the helper directly with:
 
@@ -129,6 +145,10 @@ maintainers and contributors:
 - [Dux Shell / DMS](https://github.com/duxlabs-dev/dux-shell) — desktop shell,
   DMS CLI, config profiles, and dynamic theming, installed via the
   [official Dux installer](https://install.duxlabs.dev)
+- [Dux Greeter](https://github.com/duxlabs-dev/dux-greeter) — greetd login
+  screen, installed and configured by this setup's Dux installer flags
+- [Dux Search](https://github.com/duxlabs-dev/dux-search) — file search and
+  user indexing service, installed by this setup's Dux installer flags
 - [Niri](https://github.com/YaLTeR/niri) — scrollable-tiling Wayland compositor
 - [Kitty](https://github.com/kovidgoyal/kitty) — GPU-based terminal emulator
 - [Quickshell](https://quickshell.org/) — shell framework used by Dux Shell
