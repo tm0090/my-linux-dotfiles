@@ -81,10 +81,10 @@ maybe_import_dux_profile() {
   fi
 
   if bash "$helper"; then
-    PROFILE_STATUS="installed"
+    PROFILE_STATUS="installed + activated"
   else
     rc=$?
-    warn "Dux profile import exited with status $rc."
+    warn "Dux profile import/activation exited with status $rc."
     PROFILE_STATUS="FAILED (exit $rc)"
   fi
 }

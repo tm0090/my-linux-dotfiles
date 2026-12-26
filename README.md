@@ -19,7 +19,8 @@ The interactive menu has separate options:
 1. **Full setup** — installs dependencies, restores dotfiles, and installs
    mpv-conf.
 2. **Dux + Niri setup** — runs the official Dux installer headless for Niri +
-   Kitty, imports Dux profiles, and copies the repo's Niri config.
+   Kitty, imports and activates the Dux profile, and copies the repo's Niri
+   config.
 3. Restore dotfiles only.
 4. Install dependencies only.
 5–7. Revert dotfiles backups.
@@ -41,7 +42,7 @@ and later reruns), but only restores configs for installed dependencies:
 - `niri` configs are copied only when both `niri` and `dms` are installed.
 - The Japanese font and font cache refresh run only when `fc-cache`
   (fontconfig) is installed.
-- Dux profiles are imported only when `dms` is available.
+- Dux profiles are imported/activated only when `dms` is available.
 
 Skipped configs are listed in the output and setup summary. Rerun the setup
 after installing an app to restore its config.
@@ -60,17 +61,21 @@ Use menu option 2 or run:
 
 This runs the official Dux installer headless with
 `--compositor niri --term kitty -y`. After Dux/Niri finishes installing, it
-imports any `.tar.gz` Dux/DMS config profile archives found in `dux/` using
-`scripts/install-dux-profile.sh`, then copies the repo's Niri config into
-`~/.config/niri` (backing up Dux's defaults first when needed). The profile
-name is read from each archive's `profile.json`, so neither the archive filename
-nor the profile name is hardcoded.
+imports and activates any `.tar.gz` Dux/DMS config profile archives found in
+`dux/` using `scripts/install-dux-profile.sh`, then copies the repo's Niri
+config into `~/.config/niri` (backing up Dux's defaults first when needed). The
+profile name is read from each archive's `profile.json`, so neither the archive
+filename nor the profile name is hardcoded.
 
-Already-imported profile names are skipped to avoid duplicates. Imported
-profiles are not activated automatically—switch to the profile in
-**Settings → Appearance → Profiles**. Use `--skip-profile` (or `--no-profile`)
-to skip importing the profile. If Dux installation fails, profile import and
-Niri config copying are skipped and the command exits non-zero.
+Already-imported profile names are skipped to avoid duplicates, then the
+profile is activated. If DMS is already running with profile support ready,
+activation uses `dms ipc call config-profile apply`; otherwise the helper writes
+the profile into DMS's `settings.json`/`session.json` (stopping and restarting
+`dms.service` if it was running) so it is active on the next login. The active
+profile drives DMS's generated files under `~/.config/niri/dms/` on startup.
+Use `--skip-profile` (or `--no-profile`) to skip profiles. If Dux installation
+fails, profile import/activation and Niri config copying are skipped and the
+command exits non-zero.
 
 Run the helper directly with:
 
@@ -81,7 +86,8 @@ Run the helper directly with:
 ```
 
 `--force` imports even when a profile with the same name already exists.
-Explicit archive paths can also be passed as arguments.
+`--no-activate` imports/keeps the profile without making it active. Explicit
+archive paths can also be passed as arguments.
 
 ## Manual dependency installation
 

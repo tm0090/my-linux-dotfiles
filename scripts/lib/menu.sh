@@ -7,7 +7,7 @@ usage() {
   cat <<'EOF'
 With no options, shows an interactive menu:
   1) Full setup (packages, dotfiles, mpv-conf)
-  2) Dux + Niri setup (Dux/Niri, Dux profile, Niri config)
+  2) Dux + Niri setup (Dux/Niri, Dux profile + activation, Niri config)
   3) Restore dotfiles only (no packages, Dux, or mpv-conf)
   4) Install dependencies only (no dotfiles or mpv-conf changes)
   5) Revert latest dotfiles backup
@@ -18,8 +18,8 @@ With no options, shows an interactive menu:
 Setup options:
   --menu                  Show the interactive menu
   --install               Run the full setup without the menu
-  --dux, --dux-setup      Install Dux + Niri, then import Dux profile and
-                          copy the Niri config
+  --dux, --dux-setup      Install Dux + Niri, then import/activate the Dux
+                          profile and copy the Niri config
   --revert [BACKUP_DIR]   Revert dotfiles from BACKUP_DIR (default: latest),
                           removing paths added by that restore and restoring
                           replaced ones. Does not uninstall packages, Dux,
@@ -52,9 +52,11 @@ Restored dotfiles (only for installed dependencies):
   The dotfiles repo is still synced so Dux profiles and later reruns work.
 
 Dux + Niri setup:
-  Runs the official Dux installer headless for Niri + Kitty, then imports every
-  *.tar.gz in ~/dotfiles/dux (existing profile names are skipped) and copies
-  the repo's Niri config into ~/.config/niri.
+  Runs the official Dux installer headless for Niri + Kitty, then imports and
+  activates every *.tar.gz in ~/dotfiles/dux (existing profile names are
+  skipped) and copies the repo's Niri config into ~/.config/niri.
+  Activation uses the running DMS shell when available; otherwise it writes
+  the profile into DMS settings/session for the next login.
 EOF
 }
 
@@ -138,7 +140,7 @@ interactive_menu() {
     cat <<'EOF'
 
   1) Full setup (packages + dotfiles + mpv-conf)
-  2) Dux + Niri setup (Dux/Niri + Dux profile + Niri config)
+  2) Dux + Niri setup (Dux/Niri + Dux profile + activation + Niri config)
   3) Restore dotfiles only (no packages, Dux, or mpv-conf)
   4) Install dependencies only (no dotfiles or mpv-conf changes)
   5) Revert latest dotfiles backup
@@ -172,7 +174,7 @@ EOF
       2)
         printf '\n'
         info "Dux + Niri setup:"
-        info "Install Dux/Niri, import Dux profile, copy Niri config"
+        info "Install Dux/Niri, import/activate Dux profile, copy Niri config"
         printf '\n'
         if confirm_action; then
           MODE="dux"

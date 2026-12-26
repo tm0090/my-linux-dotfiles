@@ -10,7 +10,7 @@ set -euo pipefail
 # Bump this version and push the matching vX.Y.Z tag whenever setup or its
 # scripts/lib helpers change. Piped runs download helpers from that tag so a
 # stale raw.githubusercontent.com main cache cannot mix old and new code.
-SETUP_VERSION="0.3.0"
+SETUP_VERSION="0.4.0"
 
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

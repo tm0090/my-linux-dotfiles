@@ -111,7 +111,8 @@ run_dux_setup() {
 
 Manual steps still remaining:
   - Log out/in or reboot after installing Dux and Niri.
-  - Switch to the Dux profile in Settings → Appearance → Profiles.
+  - The Dux profile is activated automatically; if DMS was running during
+    setup, log out/in or reboot so the whole session picks it up.
   - Log into browsers, Steam, Tailscale, NetBird, Syncthing, etc. manually.
 EOF
 
