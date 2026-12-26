@@ -114,3 +114,7 @@ The setup script's interactive package stage is designed for Arch-based systems.
 curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/setup-new-pc.sh -o setup-new-pc.sh
 bash setup-new-pc.sh --install --skip-packages --skip-mpv
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
