@@ -11,7 +11,7 @@ Run the one-shot setup script:
 curl -fsSL https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/setup-new-pc.sh | bash
 ```
 
-The installer prints its version (for example `dotfiles setup v0.3.0`). You can
+The installer prints its version (for example `dotfiles setup v0.4.0`). You can
 also check it with `setup-new-pc.sh --version`.
 
 The interactive menu has separate options:
