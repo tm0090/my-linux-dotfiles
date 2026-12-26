@@ -6,6 +6,7 @@ run_install() {
   if ((RUN_DEPS)); then
     if ! install_dependencies; then
       log "Setup summary"
+      info "Version:      v$SETUP_VERSION"
       info "Dependencies: $DEPS_STATUS"
       info "Dotfiles:     skipped (dependency install failed)"
       info "mpv-conf:     skipped (dependency install failed)"
@@ -22,6 +23,7 @@ run_install() {
   fi
 
   log "Setup summary"
+  info "Version:      v$SETUP_VERSION"
   info "Dependencies: $DEPS_STATUS"
   info "Dotfiles:     $DOTS_STATUS"
   info "mpv-conf:     $MPV_STATUS"
@@ -88,6 +90,7 @@ run_dux_setup() {
   fi
 
   log "Dux + Niri setup summary"
+  info "Version:      v$SETUP_VERSION"
   info "Dependencies: $DEPS_STATUS"
   info "Dux + Niri:   $DUX_STATUS"
   info "Dux profile:  $PROFILE_STATUS"

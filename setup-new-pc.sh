@@ -7,6 +7,11 @@
 #      Reverts dotfiles/config only; mpv/mpv-conf is not reverted.
 set -euo pipefail
 
+# Bump this version and push the matching vX.Y.Z tag whenever setup or its
+# scripts/lib helpers change. Piped runs download helpers from that tag so a
+# stale raw.githubusercontent.com main cache cannot mix old and new code.
+SETUP_VERSION="0.3.0"
+
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 else
@@ -14,7 +19,8 @@ else
 fi
 
 SETUP_LIBRARIES=(common packages dux mpv dotfiles backup flow menu)
-SETUP_LIBS_BASE_URL="${DOTFILES_SETUP_LIBS_URL:-https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/refs/heads/main/scripts/lib}"
+SETUP_LIBS_REF="${DOTFILES_SETUP_LIBS_REF:-v$SETUP_VERSION}"
+SETUP_LIBS_BASE_URL="${DOTFILES_SETUP_LIBS_URL:-https://raw.githubusercontent.com/tm0090/my-linux-dotfiles/$SETUP_LIBS_REF/scripts/lib}"
 
 if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/scripts/lib" ]]; then
   SETUP_LIB_DIR="$SCRIPT_DIR/scripts/lib"
@@ -154,6 +160,10 @@ while (($#)); do
       choose_install_mode
       DOTFILES_DIR="${1#*=}"
       ;;
+    -V|--version)
+      printf 'dotfiles setup v%s\n' "$SETUP_VERSION"
+      exit 0
+      ;;
     -h|--help)
       usage
       exit 0
@@ -188,15 +198,19 @@ case "$MODE" in
     interactive_menu
     ;;
   revert)
+    printf 'dotfiles setup v%s\n' "$SETUP_VERSION"
     run_revert
     ;;
   revert-all)
+    printf 'dotfiles setup v%s\n' "$SETUP_VERSION"
     run_revert_all
     ;;
   install)
+    printf 'dotfiles setup v%s\n' "$SETUP_VERSION"
     run_install
     ;;
   dux)
+    printf 'dotfiles setup v%s\n' "$SETUP_VERSION"
     run_dux_setup
     ;;
 esac

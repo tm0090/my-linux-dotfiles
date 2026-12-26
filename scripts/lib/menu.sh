@@ -3,9 +3,8 @@
 
 
 usage() {
+  printf 'Usage: setup-new-pc.sh v%s [options]\n\n' "${SETUP_VERSION:-unknown}"
   cat <<'EOF'
-Usage: setup-new-pc.sh [options]
-
 With no options, shows an interactive menu:
   1) Full setup (packages, dotfiles, mpv-conf)
   2) Dux + Niri setup (Dux/Niri, Dux profile, Niri config)
@@ -38,6 +37,7 @@ Setup options:
       --no-profile        Alias for --skip-profile
       --repo-url URL      Dotfiles Git remote to clone/fetch
       --dotfiles-dir DIR  Dotfiles checkout path (default: repo root or ~/dotfiles)
+  -V, --version           Show setup script version
   -h, --help              Show this help
 
 Revert scope:
@@ -129,7 +129,7 @@ interactive_menu() {
 
   while true; do
     latest_backup
-    printf '\n  dotfiles setup\n  ==============\n\n'
+    printf '\n  dotfiles setup v%s\n  ====================\n\n' "$SETUP_VERSION"
     if [[ -n "$LATEST_BACKUP" ]]; then
       info "Latest backup: $LATEST_BACKUP"
     else
