@@ -9,8 +9,18 @@ verify_commands() {
   done
   if ((${#missing[@]})); then
     warn "Missing commands after dependency install: ${missing[*]}"
+    return 1
+  fi
+  info "All dotfile dependencies are present."
+}
+
+install_pacman_packages() {
+  # When this script is piped (curl | bash), stdin is the script itself, so
+  # pacman's confirmation prompt would immediately hit EOF. Use the terminal.
+  if { true </dev/tty; } 2>/dev/null; then
+    sudo pacman -Syu --needed "$@" </dev/tty
   else
-    info "All dotfile dependencies are present."
+    sudo pacman -Syu --needed "$@"
   fi
 }
 
@@ -46,20 +56,27 @@ install_dependencies() {
 
   if ((${#missing[@]} == 0)); then
     info "All required dependency packages are already installed."
+    if ! verify_commands; then
+      DEPS_STATUS="FAILED (missing commands)"
+      return 1
+    fi
     DEPS_STATUS="already installed"
-    verify_commands
     return 0
   fi
 
   info "Missing packages: ${missing[*]}"
   info "Review the pacman transaction and confirm with y when prompted."
   local rc=0
-  if sudo pacman -Syu --needed "${missing[@]}"; then
+  if install_pacman_packages "${missing[@]}"; then
+    if ! verify_commands; then
+      DEPS_STATUS="FAILED (missing commands)"
+      return 1
+    fi
     DEPS_STATUS="installed"
-    verify_commands
   else
     rc=$?
-    warn "Package installation exited with status $rc; continuing with the rest of setup."
+    warn "Package installation exited with status $rc; stopping setup."
     DEPS_STATUS="FAILED (exit $rc)"
+    return 1
   fi
 }

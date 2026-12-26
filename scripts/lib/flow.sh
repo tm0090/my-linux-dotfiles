@@ -4,7 +4,13 @@
 
 run_install() {
   if ((RUN_DEPS)); then
-    install_dependencies
+    if ! install_dependencies; then
+      log "Setup summary"
+      info "Dependencies: $DEPS_STATUS"
+      info "Dotfiles:     skipped (dependency install failed)"
+      info "mpv-conf:     skipped (dependency install failed)"
+      return 1
+    fi
   fi
 
   if ((RUN_DOTS)); then
@@ -64,7 +70,10 @@ EOF
 
 run_dux_setup() {
   if ((RUN_DEPS)); then
-    install_dependencies
+    if ! install_dependencies; then
+      warn "Dependency installation failed; stopping Dux + Niri setup."
+      return 1
+    fi
   fi
 
   sync_dotfiles
