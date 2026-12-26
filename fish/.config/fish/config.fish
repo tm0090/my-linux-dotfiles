@@ -59,9 +59,18 @@ function fish_greeting
     fastfetch --logo-color-1 $random_hex_color
 end
 
-# Show long command durations in Fish's right prompt on systems without Pure.
-# CachyOS's Pure prompt already displays CMD_DURATION in its main prompt.
+# Detect the distribution once; CachyOS's Pure prompt already shows durations.
+set -g __dotfiles_os_id ""
+if test -r /etc/os-release
+    set -g __dotfiles_os_id (string match --regex --groups-only '^ID="?([^\"]+)"?$' (cat /etc/os-release))
+end
+
+# Show long command durations in Fish's right prompt outside CachyOS/Pure.
 function fish_right_prompt
+    if test "$__dotfiles_os_id" = cachyos
+        return
+    end
+
     if functions -q _pure_prompt_command_duration
         return
     end
